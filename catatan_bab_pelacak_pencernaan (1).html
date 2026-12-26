@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan BAB - Pelacak Pencernaan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F7F1E5',
+                            200: '#EFE3CE',
+                            300: '#E2CEAF',
+                        },
+                        cocoa: {
+                            400: '#A67B5B',
+                            500: '#8B5E3C',
+                            600: '#724A2D',
+                            700: '#5A3820',
+                            800: '#432815',
+                        },
+                        sage: {
+                            50: '#F2F6F2',
+                            100: '#E2ECE2',
+                            200: '#C5D9C5',
+                            500: '#5B845E',
+                            600: '#476B4A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes gentleBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+        @keyframes waveHand {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-16deg); }
+            75% { transform: rotate(12deg); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .animate-mascot {
+            animation: gentleBounce 3.2s ease-in-out infinite;
+        }
+        .mascot-hand {
+            transform-origin: 76px 66px;
+            animation: waveHand 2.4s ease-in-out infinite;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDFBF7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E2CEAF;
+            border-radius: 9999px;
+        }
+        /* Mencegah overflow horizontal dan memperhalus tap di HP */
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tab-panel {
+            width: 100%;
+            min-width: 0;
+        }
+        /* Latar belakang estetik bernuansa hangat & lembut sesuai tema */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-color: #FDFBF7;
+            background-image:
+                radial-gradient(circle at 10% 8%, rgba(239, 227, 206, 0.72) 0%, transparent 42%),
+                radial-gradient(circle at 90% 14%, rgba(197, 217, 197, 0.45) 0%, transparent 40%),
+                radial-gradient(circle at 82% 88%, rgba(226, 206, 175, 0.42) 0%, transparent 45%),
+                radial-gradient(rgba(139, 94, 60, 0.065) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
+        }
+        .time-slot-box {
+            background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF7 100%);
+            border: 1px solid #E2CEAF;
+            box-shadow: 0 2px 10px -4px rgba(90, 56, 32, 0.12);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .time-slot-box:focus-within {
+            border-color: #8B5E3C;
+            box-shadow: 0 0 0 3px rgba(239, 227, 206, 0.85), 0 6px 14px -6px rgba(90, 56, 32, 0.18);
+            transform: translateY(-1px);
+        }
+        .time-slot-box input[type="date"],
+        .time-slot-box input[type="time"] {
+            max-width: 100%;
+            min-width: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Glassmorphism lembut & micro-interactions pada kartu */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(14px) saturate(135%);
+            -webkit-backdrop-filter: blur(14px) saturate(135%);
+            border: 1px solid rgba(226, 206, 175, 0.72);
+            box-shadow: 0 10px 28px -14px rgba(67, 40, 21, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px -14px rgba(67, 40, 21, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+            border-color: rgba(166, 123, 91, 0.55);
+        }
+        .micro-press {
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .micro-press:active {
+            transform: scale(0.965);
+        }
+        @keyframes pulseRing {
+            0%, 100% { transform: scale(1); opacity: 0.55; }
+            50% { transform: scale(1.18); opacity: 0.15; }
+        }
+        .pulse-ring {
+            animation: pulseRing 2.6s ease-in-out infinite;
+        }
+        /* Apple Liquid Glass Dock (Solid / Tidak Transparan, Warna Tema Konsisten) */
+        .liquid-glass-dock {
+            background: linear-gradient(180deg, #FFFDF9 0%, #F7F1E5 100%);
+            border: 1px solid #E2CEAF;
+            box-shadow:
+                0 14px 30px -10px rgba(67, 40, 21, 0.24),
+                0 4px 10px -4px rgba(90, 56, 32, 0.12),
+                inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+                inset 0 -1px 0 rgba(226, 206, 175, 0.65);
+        }
+        .liquid-pill-active {
+            background: linear-gradient(180deg, #9A6B47 0%, #8B5E3C 100%);
+            color: #FFFFFF !important;
+            box-shadow:
+                0 6px 14px -4px rgba(90, 56, 32, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-cream-50/70 text-cocoa-800 min-h-screen flex flex-col font-sans antialiased pb-28 overflow-x-clip">
+    <!-- Latar Belakang Estetik Bertema Pencernaan Hangat -->
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <!-- Header Ringkas & Responsif (Tanpa Tab di Atas karena Dipindahkan ke Bawah) -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-cream-200 sticky top-0 z-20 w-full">
+        <div class="max-w-3xl w-full mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cream-100 to-cream-200/70 border border-cream-200 flex items-center justify-center shrink-0 shadow-2xs">
+                    <!-- Ikon mini poop lucu -->
+                    <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M32 10C30 16 22 18 22 25C22 26 22.5 27 23 27.5C16.5 28.5 13 33 13 38.5C13 40 13.5 41.2 14.2 42.3C10.5 44 8.5 47.2 8.5 50.8C8.5 56 14 59 32 59C50 59 55.5 56 55.5 50.8C55.5 47.2 53.5 44 49.8 42.3C50.5 41.2 51 40 51 38.5C51 33 47.5 28.5 41 27.5C41.5 27 42 26 42 25C42 19 36 16 32 10Z" fill="#8B5E3C"/>
+                        <circle cx="25" cy="43" r="3" fill="#2D1B0E"/>
+                        <circle cx="39" cy="43" r="3" fill="#2D1B0E"/>
+                        <circle cx="26" cy="42" r="1" fill="#FFFFFF"/>
+                        <circle cx="40" cy="42" r="1" fill="#FFFFFF"/>
+                        <path d="M27.5 48.5C29 51 35 51 36.5 48.5" stroke="#2D1B0E" stroke-width="2.2" stroke-linecap="round"/>
+                        <ellipse cx="20" cy="47" rx="3.2" ry="1.8" fill="#F4A7A7" opacity="0.7"/>
+                        <ellipse cx="44" cy="47" rx="3.2" ry="1.8" fill="#F4A7A7" opacity="0.7"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="headerGreeting" class="text-base sm:text-lg font-bold text-cocoa-800 truncate leading-tight">Halo, Sahabat!</h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <p id="syncStatus" class="text-[11px] text-cocoa-400">Menghubungkan ke cloud...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Profil Cepat di Header -->
+            <button id="quickProfileBtn" type="button"
+                class="micro-press flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-cream-100 hover:bg-cream-200 text-cocoa-700 text-xs font-semibold border border-cream-200 transition cursor-pointer shrink-0">
+                <span id="headerAvatarInitial" class="w-5 h-5 rounded-full bg-cocoa-500 text-white text-[10px] font-bold flex items-center justify-center">?</span>
+                <span class="hidden sm:inline">Profil</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-3xl w-full mx-auto px-3.5 sm:px-6 pt-5 flex-1">
+
+        <!-- TAB 1: BERANDA -->
+        <section id="tab-beranda" class="tab-panel space-y-4 animate-fade-in">
+            <!-- Hero Maskot Poop Kartun Lucu + Tombol Utama Tambah Catatan BAB -->
+            <div class="glass-card rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-5 relative overflow-hidden">
+                <div class="flex items-center gap-3.5 sm:gap-4 text-center sm:text-left flex-col sm:flex-row min-w-0 flex-1">
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
+                        <span class="absolute inset-1 rounded-full bg-cream-200/70 pulse-ring" aria-hidden="true"></span>
+                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-cream-100 via-white to-sage-50 border border-cream-200 shadow-xs flex items-center justify-center animate-mascot">
+                            <!-- Maskot Kartun Poop Melambai -->
+                            <svg viewBox="0 0 96 96" class="w-16 h-16 sm:w-20 sm:h-20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M48 14C45 23 33 26 33 36C33 38 34 39.5 35 40.5C25 42 20 48.5 20 56.5C20 59 20.8 61 21.8 62.5C16 65 13 69.8 13 75.2C13 83 21.5 87.5 48 87.5C74.5 87.5 83 83 83 75.2C83 69.8 80 65 74.2 62.5C75.2 61 76 59 76 56.5C76 48.5 71 42 61 40.5C62 39.5 63 38 63 36C63 27 54 23 48 14Z" fill="#8B5E3C"/>
+                                <path d="M27 53C31 49 38 48 44 49" stroke="#B68B6B" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                                <circle cx="37" cy="63" r="4.3" fill="#2D1B0E"/>
+                                <circle cx="59" cy="63" r="4.3" fill="#2D1B0E"/>
+                                <circle cx="38.3" cy="61.5" r="1.4" fill="#FFFFFF"/>
+                                <circle cx="60.3" cy="61.5" r="1.4" fill="#FFFFFF"/>
+                                <ellipse cx="29.5" cy="68" rx="4.5" ry="2.4" fill="#F4A7A7" opacity="0.75"/>
+                                <ellipse cx="66.5" cy="68" rx="4.5" ry="2.4" fill="#F4A7A7" opacity="0.75"/>
+                                <path d="M41.5 71C44 74.8 52 74.8 54.5 71" stroke="#2D1B0E" stroke-width="3" stroke-linecap="round"/>
+                                <!-- Tangan melambai -->
+                                <g class="mascot-hand">
+                                    <path d="M75 64C81 61 86 55 85 50C84.2 46.8 79.8 47.5 78.2 51.2L73 61" fill="#8B5E3C" stroke="#5A3820" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sage-100 text-sage-600 mb-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sage-500"></span>
+                            Asisten Pencernaan
+                        </span>
+                        <h2 id="mascotHeadline" class="text-lg sm:text-xl font-extrabold text-cocoa-800 leading-snug">Bagaimana pencernaanmu hari ini?</h2>
+                        <p class="text-xs text-cocoa-500 mt-1">Catat BAB & cek kebiasaan makan/minum agar pencernaan makin teratur.</p>
+                    </div>
+                </div>
+
+                <button id="homeAddBtn" type="button"
+                    class="micro-press w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-gradient-to-b from-cocoa-500 to-cocoa-600 hover:from-cocoa-600 hover:to-cocoa-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Tambah Catatan BAB</span>
+                </button>
+            </div>
+
+            <!-- 1. Kartu Pengingat Otomatis (>= 3 Hari Belum BAB) -->
+            <div id="poopReminderCard" class="glass-card rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
+                <div id="poopReminderIcon" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/90 border border-cream-200 flex items-center justify-center shrink-0 shadow-2xs"></div>
+                <div class="flex-1 min-w-0 space-y-1">
+                    <span id="poopReminderBadge" class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide"></span>
+                    <h3 id="poopReminderTitle" class="text-sm sm:text-base font-extrabold leading-snug"></h3>
+                    <p id="poopReminderDesc" class="text-xs leading-relaxed opacity-90"></p>
+                </div>
+            </div>
+
+            <!-- Ajakan Lengkapi Profil (muncul jika profil belum diisi) -->
+            <div id="profilePromptCard" class="hidden glass-card rounded-3xl p-4 border border-dashed border-cocoa-400/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-2xl bg-cream-100 text-cocoa-600 flex items-center justify-center shrink-0 font-bold text-sm">✨</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-cocoa-800">Lengkapi Profil Akunmu</p>
+                        <p class="text-[11px] text-cocoa-500">Isi nama, usia, dan jenis kelamin agar sapaan & insight lebih personal.</p>
+                    </div>
+                </div>
+                <button id="openProfileFromPromptBtn" type="button"
+                    class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-cocoa-700 text-xs font-semibold shrink-0 transition cursor-pointer text-center">
+                    Isi Sekarang
+                </button>
+            </div>
+
+            <!-- Ringkasan Cepat 4 Kartu (Glassmorphism + Micro-interaction) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <div class="glass-card rounded-3xl p-3.5 sm:p-4 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <p class="text-[11px] font-semibold text-cocoa-400 uppercase tracking-wide truncate">Hari Ini</p>
+                        <span class="text-xs" aria-hidden="true">☀️</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statToday" class="text-2xl sm:text-3xl font-extrabold text-cocoa-600">0</span>
+                        <span class="text-xs text-cocoa-400">kali</span>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-3.5 sm:p-4 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <p class="text-[11px] font-semibold text-cocoa-400 uppercase tracking-wide truncate">Minggu Ini</p>
+                        <span class="text-xs" aria-hidden="true">📅</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statWeek" class="text-2xl sm:text-3xl font-extrabold text-cocoa-600">0</span>
+                        <span class="text-xs text-cocoa-400">kali</span>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-3.5 sm:p-4 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <p class="text-[11px] font-semibold text-cocoa-400 uppercase tracking-wide truncate">Bulan Ini</p>
+                        <span class="text-xs" aria-hidden="true">🌿</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statMonth" class="text-2xl sm:text-3xl font-extrabold text-sage-600">0</span>
+                        <span class="text-xs text-cocoa-400">kali</span>
+                    </div>
+                    <p id="statMonthAvg" class="text-[11px] text-cocoa-400 mt-0.5 truncate">0 / minggu</p>
+                </div>
+
+                <div class="glass-card rounded-3xl p-3.5 sm:p-4 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <p class="text-[11px] font-semibold text-cocoa-400 uppercase tracking-wide truncate">Tahun Ini</p>
+                        <span class="text-xs" aria-hidden="true">📈</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statYear" class="text-2xl sm:text-3xl font-extrabold text-cocoa-800">0</span>
+                        <span class="text-xs text-cocoa-400">kali</span>
+                    </div>
+                    <p id="statYearAvg" class="text-[11px] text-cocoa-400 mt-0.5 truncate">0 / bulan</p>
+                </div>
+            </div>
+
+            <!-- 2. Kartu Feedback Pintar (Beranda) -->
+            <div id="homeSmartFeedbackCard" class="glass-card rounded-3xl p-4 sm:p-5 space-y-2.5">
+            <!-- 2. Kartu Feedback Pintar (Beranda) -->
+            <div id="homeSmartFeedbackCard" class="bg-white rounded-3xl p-4 sm:p-5 border border-cream-200 shadow-sm space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                        </span>
+                        <h3 class="text-sm font-bold text-cocoa-800 truncate">Feedback Pintar</h3>
+                    </div>
+                    <button type="button" data-tab="analisis" class="nav-tab-jump text-[11px] font-semibold px-3 py-1 rounded-full bg-cream-100 hover:bg-cream-200 text-cocoa-700 transition cursor-pointer shrink-0">
+                        Cek Gaya Hidup →
+                    </button>
+                </div>
+                <p id="homeSmartFeedbackText" class="text-xs sm:text-sm text-cocoa-600 leading-relaxed"></p>
+                <p id="homeSmartFeedbackNote" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2"></p>
+            </div>
+
+            <!-- Catatan Terbaru di Beranda -->
+            <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-cocoa-800">Catatan Terakhir</h3>
+                    <button type="button" data-tab="riwayat" class="nav-tab-jump text-xs font-semibold text-cocoa-500 hover:text-cocoa-700 cursor-pointer shrink-0">
+                        Lihat Semua →
+                    </button>
+                </div>
+                <div id="recentRecordsPreview" class="space-y-2.5">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: RIWAYAT -->
+        <section id="tab-riwayat" class="tab-panel hidden space-y-4 animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-extrabold text-cocoa-800">Riwayat Catatan</h2>
+                    <p class="text-xs text-cocoa-400">Semua catatan BAB tersimpan otomatis di Firebase.</p>
+                </div>
+                <div class="w-full sm:w-auto grid grid-cols-3 sm:inline-flex bg-white p-1 rounded-2xl border border-cream-200 shadow-sm shrink-0" role="group" aria-label="Filter riwayat">
+                    <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer bg-cocoa-500 text-white text-center">Semua</button>
+                    <button type="button" data-filter="month" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer text-cocoa-500 hover:bg-cream-100 text-center">Bulan Ini</button>
+                    <button type="button" data-filter="year" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer text-cocoa-500 hover:bg-cream-100 text-center">Tahun Ini</button>
+                </div>
+            </div>
+
+            <div id="recordsList" class="space-y-3">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+
+            <!-- State Kosong -->
+            <div id="emptyState" class="bg-white rounded-3xl border border-dashed border-cream-300 p-7 sm:p-8 text-center">
+                <div class="w-16 h-16 mx-auto rounded-full bg-cream-100 flex items-center justify-center mb-3">
+                    <svg viewBox="0 0 64 64" class="w-10 h-10 opacity-75" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M32 12C30 18 22 20 22 26C22 27 22.5 28 23 28.5C16.5 29.5 13 34 13 39C13 40.5 13.5 41.7 14.2 42.8C10.5 44.5 8.5 47.5 8.5 51C8.5 56 14 59 32 59C50 59 55.5 56 55.5 51C55.5 47.5 53.5 44.5 49.8 42.8C50.5 41.7 51 40.5 51 39C51 34 47.5 29.5 41 28.5C41.5 28 42 27 42 26C42 20 36 18 32 12Z" fill="#C7A98E"/>
+                        <circle cx="25" cy="43" r="2.6" fill="#5A3820"/>
+                        <circle cx="39" cy="43" r="2.6" fill="#5A3820"/>
+                        <path d="M28 49C30 50.5 34 50.5 36 49" stroke="#5A3820" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3 class="text-sm font-bold text-cocoa-800">Belum ada catatan</h3>
+                <p id="emptyStateDesc" class="text-xs text-cocoa-400 mt-1 max-w-xs mx-auto">Tekan tombol <strong>Tambah Catatan BAB</strong> di Beranda untuk mulai mencatat.</p>
+            </div>
+        </section>
+
+        <!-- TAB BARU: ANALISIS / CEK GAYA HIDUP PINTAR -->
+        <section id="tab-analisis" class="tab-panel hidden space-y-5 animate-fade-in">
+            <div>
+                <h2 class="text-lg font-extrabold text-cocoa-800">Cek Gaya Hidup & Analisis Pintar</h2>
+                <p class="text-xs text-cocoa-400">Ceritakan kebiasaanmu hari ini untuk mendapatkan skor & saran pencernaan.</p>
+            </div>
+
+            <form id="checkinForm" class="bg-white rounded-3xl p-5 sm:p-6 border border-cream-200 shadow-sm space-y-5">
+                <!-- Pertanyaan 1: Makanan -->
+                <div class="space-y-2.5">
+                    <label class="block text-sm font-bold text-cocoa-800">1. Kamu makan apa saja hari ini?</label>
+                    <p class="text-[11px] text-cocoa-400">Pilih menu personalmu yang sesuai (boleh lebih dari satu):</p>
+                    <div id="foodOptionsGrid" class="flex flex-wrap gap-2">
+                        <!-- Opsi makanan di-render oleh JS -->
+                    </div>
+                    <input type="text" id="checkinFoodOther" placeholder="Makanan lainnya (misal: soto medan, buah naga, kopi...)"
+                        class="w-full px-3.5 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-xs sm:text-sm transition">
+                </div>
+
+                <!-- Pertanyaan 2: Air Putih (Liter) -->
+                <div class="space-y-2.5 pt-2 border-t border-cream-100">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-cocoa-800">2. Berapa liter air putih yang kamu minum hari ini?</label>
+                        <span id="waterCountBadge" class="text-sm font-extrabold px-3 py-1 rounded-full bg-sky-100 text-sky-700">1,5 L</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button type="button" id="waterMinusBtn"
+                            class="w-10 h-10 rounded-2xl bg-cream-100 hover:bg-cream-200 text-cocoa-700 font-bold text-lg flex items-center justify-center transition cursor-pointer shrink-0">−</button>
+                        <input type="range" id="checkinWater" min="0" max="5" step="0.25" value="1.5"
+                            class="w-full accent-sky-500 cursor-pointer">
+                        <button type="button" id="waterPlusBtn"
+                            class="w-10 h-10 rounded-2xl bg-cream-100 hover:bg-cream-200 text-cocoa-700 font-bold text-lg flex items-center justify-center transition cursor-pointer shrink-0">+</button>
+                    </div>
+                    <p class="text-[11px] text-cocoa-400">Target hidrasi harian umumnya sekitar 2,0 L – 2,5 L per hari (kelipatan 0,25 L).</p>
+                </div>
+
+                <!-- Pertanyaan 3: Olahraga / Aktivitas -->
+                <div class="space-y-2.5 pt-2 border-t border-cream-100">
+                    <label class="block text-sm font-bold text-cocoa-800">3. Apakah kamu olahraga atau banyak gerak hari ini?</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-sage-500 has-[:checked]:bg-sage-100 has-[:checked]:text-sage-600 font-semibold text-xs">
+                            <input type="radio" name="checkinExercise" value="Ya" class="sr-only" required>
+                            Ya, aktif!
+                        </label>
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-cocoa-500 has-[:checked]:bg-cream-100 has-[:checked]:text-cocoa-800 font-semibold text-xs">
+                            <input type="radio" name="checkinExercise" value="Sedikit" class="sr-only" checked>
+                            Sedikit
+                        </label>
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-800 font-semibold text-xs">
+                            <input type="radio" name="checkinExercise" value="Belum" class="sr-only">
+                            Belum
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Pertanyaan 4: Keluhan Perut -->
+                <div class="space-y-2.5 pt-2 border-t border-cream-100">
+                    <label class="block text-sm font-bold text-cocoa-800">4. Apakah ada rasa tidak nyaman di perut?</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-sage-500 has-[:checked]:bg-sage-100 has-[:checked]:text-sage-600 font-semibold text-xs">
+                            <input type="radio" name="checkinDiscomfort" value="Tidak ada" class="sr-only" checked required>
+                            Tidak ada
+                        </label>
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-800 font-semibold text-xs">
+                            <input type="radio" name="checkinDiscomfort" value="Kembung" class="sr-only">
+                            Kembung
+                        </label>
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-rose-400 has-[:checked]:bg-rose-50 has-[:checked]:text-rose-700 font-semibold text-xs">
+                            <input type="radio" name="checkinDiscomfort" value="Mulas" class="sr-only">
+                            Mulas
+                        </label>
+                        <label class="text-center p-2.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer transition has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-800 font-semibold text-xs">
+                            <input type="radio" name="checkinDiscomfort" value="Keras saat mengejan" class="sr-only">
+                            Keras mengejan
+                        </label>
+                    </div>
+                </div>
+
+                <button id="analyzeNowBtn" type="submit"
+                    class="w-full py-3 rounded-2xl bg-cocoa-500 hover:bg-cocoa-600 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition cursor-pointer">
+                    Analisis Sekarang
+                </button>
+            </form>
+
+            <!-- Kartu Hasil Analisis Pintar -->
+            <div id="analysisResultCard" class="hidden bg-gradient-to-br from-sage-50 via-white to-cream-100 rounded-3xl p-5 sm:p-6 border border-sage-200 shadow-sm space-y-4 animate-fade-in">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wide text-sage-600">Hasil Analisis Hari Ini</span>
+                        <h3 id="analysisScoreLabel" class="text-lg font-extrabold text-cocoa-800 mt-0.5">Skor Pencernaan</h3>
+                    </div>
+                    <div class="w-16 h-16 rounded-2xl bg-white border-2 border-sage-200 flex flex-col items-center justify-center shadow-sm shrink-0">
+                        <span id="analysisScoreValue" class="text-xl font-extrabold text-sage-600 leading-none">85</span>
+                        <span class="text-[10px] font-semibold text-cocoa-400">/100</span>
+                    </div>
+                </div>
+
+                <p id="analysisSummaryText" class="text-xs sm:text-sm text-cocoa-700 leading-relaxed bg-white/80 rounded-2xl p-3.5 border border-cream-200"></p>
+
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-cocoa-800 uppercase tracking-wide">3 Saran Aksi Konkret Untukmu:</h4>
+                    <ul id="analysisActionsList" class="space-y-2 text-xs sm:text-sm text-cocoa-700">
+                        <!-- Diisi oleh JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Riwayat Check-in Singkat -->
+            <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm space-y-3">
+                <h3 class="text-sm font-bold text-cocoa-800">Riwayat Check-in Terakhir</h3>
+                <div id="checkinHistoryList" class="space-y-2.5">
+                    <p class="text-xs text-cocoa-400 text-center py-4">Belum ada riwayat check-in gaya hidup.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: STATISTIK -->
+        <section id="tab-statistik" class="tab-panel hidden space-y-5 animate-fade-in">
+            <div>
+                <h2 class="text-lg font-extrabold text-cocoa-800">Statistik Pencernaan</h2>
+                <p class="text-xs text-cocoa-400">Ringkasan tren bulanan dan distribusi bentuk feses tahun ini.</p>
+            </div>
+
+            <!-- Feedback Pintar (Statistik) -->
+            <div class="bg-gradient-to-r from-sage-50 to-cream-100 rounded-3xl p-5 border border-sage-200 shadow-sm space-y-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-white text-sage-600 flex items-center justify-center shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </span>
+                    <h3 class="text-sm font-bold text-cocoa-800">Insight & Feedback Pintar</h3>
+                </div>
+                <p id="statsSmartFeedbackText" class="text-xs sm:text-sm text-cocoa-700 leading-relaxed"></p>
+                <p id="statsSmartFeedbackNote" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2"></p>
+            </div>
+
+            <!-- Insight Bulan Ini -->
+            <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-cocoa-800">Ringkasan Bulan Ini</h3>
+                    <span id="labelCurrentMonth" class="text-[11px] font-semibold px-3 py-1 rounded-full bg-sage-100 text-sage-600"></span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                    <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-200/70">
+                        <p class="text-xs text-cocoa-400">Total Bulan Ini</p>
+                        <p id="monthTotalDetail" class="text-lg font-extrabold text-cocoa-800 mt-0.5">0 kali</p>
+                    </div>
+                    <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-200/70">
+                        <p class="text-xs text-cocoa-400">Rata-rata / Minggu</p>
+                        <p id="monthAvgDetail" class="text-lg font-extrabold text-cocoa-800 mt-0.5">0 kali/mgg</p>
+                    </div>
+                    <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-200/70">
+                        <p class="text-xs text-cocoa-400">Tipe Paling Sering</p>
+                        <p id="monthTopType" class="text-sm font-bold text-sage-600 mt-1">Belum ada data</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik Frekuensi Bulanan (Chart.js) -->
+            <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-cocoa-800">Frekuensi Bulanan (<span id="labelChartYear"></span>)</h3>
+                        <p class="text-xs text-cocoa-400">Total catatan BAB per bulan dari Jan hingga Des</p>
+                    </div>
+                </div>
+                <div class="relative h-60 w-full">
+                    <canvas id="monthlyChartCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Grafik Distribusi Tipe Bristol (Chart.js) -->
+            <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-cocoa-800">Distribusi Tipe Bristol</h3>
+                        <p class="text-xs text-cocoa-400">Perbandingan bentuk feses selama tahun ini</p>
+                    </div>
+                    <span id="labelCurrentYearBadge" class="text-[11px] font-semibold px-3 py-1 rounded-full bg-cream-100 text-cocoa-600"></span>
+                </div>
+                <div class="relative h-60 w-full">
+                    <canvas id="bristolChartCanvas"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: PROFIL -->
+        <section id="tab-profil" class="tab-panel hidden space-y-5 animate-fade-in">
+            <div>
+                <h2 class="text-lg font-extrabold text-cocoa-800">Profil Akun</h2>
+                <p class="text-xs text-cocoa-400">Data diri tersimpan aman di akun Firebase kamu.</p>
+            </div>
+
+            <!-- Kartu Preview Profil -->
+            <div class="bg-white rounded-3xl p-6 border border-cream-200 shadow-sm flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cocoa-400 to-cocoa-600 text-white text-3xl font-extrabold flex items-center justify-center shadow-sm shrink-0">
+                    <span id="profileAvatarInitial">?</span>
+                </div>
+                <div class="flex-1 min-w-0 space-y-1">
+                    <h3 id="profileDisplayName" class="text-xl font-extrabold text-cocoa-800 truncate">Belum Diatur</h3>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-cocoa-500">
+                        <span id="profileDisplayAge" class="px-3 py-1 rounded-full bg-cream-100 font-medium">Usia: -</span>
+                        <span id="profileDisplayGender" class="px-3 py-1 rounded-full bg-sage-100 text-sage-600 font-medium">Jenis Kelamin: -</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Edit Profil -->
+            <form id="profileForm" class="bg-white rounded-3xl p-6 border border-cream-200 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-cocoa-800 pb-2 border-b border-cream-100">Ubah Data Diri</h3>
+
+                <div>
+                    <label for="profileName" class="block text-xs font-semibold text-cocoa-700 mb-1.5">Nama Lengkap / Panggilan</label>
+                    <input type="text" id="profileName" placeholder="Contoh: Rina" required
+                        class="w-full px-4 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-sm transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="profileAge" class="block text-xs font-semibold text-cocoa-700 mb-1.5">Usia (tahun)</label>
+                        <input type="number" id="profileAge" min="1" max="120" placeholder="Contoh: 24" required
+                            class="w-full px-4 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-sm transition">
+                    </div>
+
+                    <div>
+                        <label for="profileGender" class="block text-xs font-semibold text-cocoa-700 mb-1.5">Jenis Kelamin</label>
+                        <select id="profileGender" required
+                            class="w-full px-4 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-sm transition">
+                            <option value="">-- Pilih Jenis Kelamin --</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                    <button id="saveProfileBtn" type="submit"
+                        class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-cocoa-500 hover:bg-cocoa-600 active:scale-95 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+                        Simpan Profil
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar: Apple Liquid Glass Style (Solid / Tidak Transparan, Warna Tema Konsisten) -->
+    <nav class="fixed bottom-3 inset-x-0 z-30 px-3 sm:px-6 flex justify-center pointer-events-none" aria-label="Navigasi utama bawah">
+        <div class="liquid-glass-dock pointer-events-auto w-full max-w-xl rounded-full px-2 py-1.5 flex items-center justify-between gap-1">
+            <button type="button" data-tab="beranda" class="bottom-dock-btn liquid-pill-active micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-700 font-bold cursor-pointer min-w-0 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span class="text-[10px] sm:text-xs truncate">Beranda</span>
+            </button>
+            <button type="button" data-tab="riwayat" class="bottom-dock-btn micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-600 hover:bg-cream-200/70 font-semibold cursor-pointer min-w-0 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                <span class="text-[10px] sm:text-xs truncate">Riwayat</span>
+            </button>
+            <button type="button" data-tab="analisis" class="bottom-dock-btn micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-600 hover:bg-cream-200/70 font-semibold cursor-pointer min-w-0 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                <span class="text-[10px] sm:text-xs truncate">Analisis</span>
+            </button>
+            <button type="button" data-tab="statistik" class="bottom-dock-btn micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-600 hover:bg-cream-200/70 font-semibold cursor-pointer min-w-0 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <span class="text-[10px] sm:text-xs truncate">Statistik</span>
+            </button>
+            <button type="button" data-tab="profil" class="bottom-dock-btn micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-600 hover:bg-cream-200/70 font-semibold cursor-pointer min-w-0 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span class="text-[10px] sm:text-xs truncate">Profil</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Modal Form Tambah / Edit Catatan -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-cocoa-800/40 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-xl border border-cream-200 max-h-[90vh] flex flex-col animate-fade-in">
+            <div class="px-5 py-4 border-b border-cream-100 flex items-center justify-between shrink-0">
+                <h2 id="formModalTitle" class="text-base font-extrabold text-cocoa-800">Tambah Catatan BAB</h2>
+                <button id="closeModalBtn" type="button" aria-label="Tutup form"
+                    class="p-2 rounded-xl text-cocoa-400 hover:text-cocoa-700 hover:bg-cream-100 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="babForm" class="p-5 space-y-4 overflow-y-auto flex-1">
+                <input type="hidden" id="editRecordId" value="">
+
+                <!-- Bagian Hari, Tanggal & Rentang Jam yang Dipercantik -->
+                <div class="relative overflow-hidden rounded-3xl border border-cream-200 bg-gradient-to-br from-cream-100/85 via-white to-sage-50/75 p-4 shadow-xs space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-cocoa-500 text-white flex items-center justify-center shadow-2xs shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </span>
+                            <div>
+                                <p class="text-xs font-extrabold text-cocoa-800 leading-tight">Hari, Tanggal & Rentang Jam</p>
+                                <p class="text-[10px] text-cocoa-400">Catat waktu mulai sampai selesai dengan rapi</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <span id="liveDayBadge" class="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-sage-100 text-sage-600 border border-sage-200/80 shadow-2xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span id="liveDayText">-</span>
+                            </span>
+                            <span id="liveDurationChip" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-cream-200/80 text-cocoa-700 border border-cream-300/70">
+                                0 mnt
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="time-slot-box rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between">
+                            <label for="inputDateOnly" class="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-cocoa-400 mb-1.5">
+                                <span>Tanggal</span>
+                                <span class="text-[11px]" aria-hidden="true">📅</span>
+                            </label>
+                            <input type="date" id="inputDateOnly" required
+                                class="w-full bg-cream-50/80 focus:bg-white rounded-xl px-2 py-1.5 border border-cream-200/70 text-cocoa-800 font-bold outline-none text-xs cursor-pointer transition">
+                        </div>
+
+                        <div class="time-slot-box rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between">
+                            <label for="inputTimeStart" class="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-cocoa-400 mb-1.5">
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-sage-500"></span>
+                                    <span>Dari Jam</span>
+                                </span>
+                                <span class="text-[11px]" aria-hidden="true">🟢</span>
+                            </label>
+                            <input type="time" id="inputTimeStart" required
+                                class="w-full bg-cream-50/80 focus:bg-white rounded-xl px-2 py-1.5 border border-cream-200/70 text-cocoa-800 font-bold outline-none text-xs cursor-pointer transition">
+                        </div>
+
+                        <div class="time-slot-box rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between">
+                            <label for="inputTimeEnd" class="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-cocoa-400 mb-1.5">
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-cocoa-500"></span>
+                                    <span>Sampai Jam</span>
+                                </span>
+                                <span class="text-[11px]" aria-hidden="true">🟤</span>
+                            </label>
+                            <input type="time" id="inputTimeEnd" required
+                                class="w-full bg-cream-50/80 focus:bg-white rounded-xl px-2 py-1.5 border border-cream-200/70 text-cocoa-800 font-bold outline-none text-xs cursor-pointer transition">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 rounded-2xl bg-white/90 border border-cream-200/90 px-3 py-2">
+                        <span class="w-2 h-2 rounded-full bg-sage-500 shrink-0"></span>
+                        <p id="formattedDateTimePreview" class="text-[11px] font-semibold text-cocoa-600 truncate">
+                            Terekap: -
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-cocoa-700 mb-1.5">
+                        Bentuk / Tekstur Feses (Skala Bristol 1–7)
+                    </label>
+                    <div id="bristolOptions" class="space-y-2">
+                        <!-- Opsi skala Bristol 1-7 di-render oleh JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <label for="inputColor" class="block text-xs font-semibold text-cocoa-700 mb-1.5">
+                        Warna <span class="font-normal text-cocoa-400">(opsional)</span>
+                    </label>
+                    <select id="inputColor"
+                        class="w-full px-3.5 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-sm transition">
+                        <option value="">-- Tidak dicatat --</option>
+                        <option value="Cokelat Normal">Cokelat Normal</option>
+                        <option value="Cokelat Muda">Cokelat Muda / Kekuningan</option>
+                        <option value="Cokelat Tua">Cokelat Tua</option>
+                        <option value="Kehijauan">Kehijauan</option>
+                        <option value="Hitam">Hitam</option>
+                        <option value="Kemerahan">Kemerahan</option>
+                        <option value="Pucat">Pucat / Keabuan</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="inputNote" class="block text-xs font-semibold text-cocoa-700 mb-1.5">
+                        Catatan Tambahan <span class="font-normal text-cocoa-400">(opsional)</span>
+                    </label>
+                    <textarea id="inputNote" rows="2" placeholder="Contoh: terasa lancar setelah minum air hangat..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl border border-cream-200 bg-cream-50 focus:bg-white focus:border-cocoa-500 focus:ring-2 focus:ring-cream-200 outline-none text-sm transition resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-cream-100">
+                    <button id="cancelModalBtn" type="button"
+                        class="px-4 py-2.5 rounded-2xl text-sm font-medium text-cocoa-500 hover:bg-cream-100 transition cursor-pointer">
+                        Batal
+                    </button>
+                    <button id="submitBtn" type="submit"
+                        class="px-5 py-2.5 rounded-2xl text-sm font-semibold text-white bg-cocoa-500 hover:bg-cocoa-600 active:scale-95 shadow-sm transition cursor-pointer">
+                        Simpan Catatan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-cocoa-800/40 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl border border-cream-200 animate-fade-in">
+            <h3 id="confirmTitle" class="text-base font-bold text-cocoa-800">Hapus Catatan?</h3>
+            <p id="confirmMessage" class="text-sm text-cocoa-500 mt-1.5">Catatan yang dihapus tidak dapat dikembalikan.</p>
+            <div class="flex justify-end gap-2.5 mt-5">
+                <button id="confirmCancelBtn" type="button"
+                    class="px-4 py-2 rounded-xl text-sm font-medium text-cocoa-500 hover:bg-cream-100 transition cursor-pointer">
+                    Batal
+                </button>
+                <button id="confirmYesBtn" type="button"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 transition cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-cocoa-800 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg animate-fade-in">
+        Tersimpan!
+    </div>
+
+    <!-- Firebase SDK & Logika Aplikasi -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Ilustrasi SVG Kartun Poop Lucu untuk setiap Tipe Bristol 1-7
+        const BRISTOL_SVGS = {
+            // Tipe 1: gumpalan kecil terpisah seperti kacang
+            1: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="17" cy="20" r="7.5" fill="#724A2D"/>
+                    <circle cx="34" cy="14" r="6.5" fill="#8B5E3C"/>
+                    <circle cx="48" cy="23" r="7" fill="#724A2D"/>
+                    <circle cx="24" cy="34" r="7" fill="#8B5E3C"/>
+                    <circle cx="41" cy="36" r="6" fill="#724A2D"/>
+                    <circle cx="15" cy="19" r="1.2" fill="#2D1B0E"/>
+                    <circle cx="19" cy="19" r="1.2" fill="#2D1B0E"/>
+                    <path d="M15.5 22.5H18.5" stroke="#2D1B0E" stroke-width="1.3" stroke-linecap="round"/>
+                    <circle cx="46" cy="22" r="1.2" fill="#2D1B0E"/>
+                    <circle cx="50" cy="22" r="1.2" fill="#2D1B0E"/>
+                </svg>`,
+            // Tipe 2: sosis bergerigi/menggumpal
+            2: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="15" cy="24" r="9" fill="#724A2D"/>
+                    <circle cx="26" cy="21" r="10" fill="#8B5E3C"/>
+                    <circle cx="38" cy="26" r="10" fill="#724A2D"/>
+                    <circle cx="49" cy="23" r="9" fill="#8B5E3C"/>
+                    <circle cx="23" cy="22" r="1.5" fill="#2D1B0E"/>
+                    <circle cx="31" cy="22" r="1.5" fill="#2D1B0E"/>
+                    <path d="M25 26C26.2 25.2 27.8 25.2 29 26" stroke="#2D1B0E" stroke-width="1.4" stroke-linecap="round"/>
+                    <circle cx="47" cy="19" r="1.4" fill="#A67B5B"/>
+                </svg>`,
+            // Tipe 3: sosis dengan retakan di permukaan
+            3: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="7" y="14" width="50" height="20" rx="10" fill="#8B5E3C"/>
+                    <path d="M18 14L20 20L17 24" stroke="#5A3820" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M39 34L37 28L41 25" stroke="#5A3820" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M47 14L45 19" stroke="#5A3820" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="27" cy="23" r="1.8" fill="#2D1B0E"/>
+                    <circle cx="36" cy="23" r="1.8" fill="#2D1B0E"/>
+                    <path d="M29.5 27.5C30.8 29 33.2 29 34.5 27.5" stroke="#2D1B0E" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>`,
+            // Tipe 4: sosis mulus dan lembut (Ideal!)
+            4: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 28C10 18 22 14 34 15C46 16 54 19 54 27C54 34 45 36 33 35C20 34 10 35 10 28Z" fill="#8B5E3C"/>
+                    <path d="M18 20C23 18 31 18 37 19" stroke="#B68B6B" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+                    <circle cx="26" cy="25" r="2.2" fill="#2D1B0E"/>
+                    <circle cx="38" cy="25" r="2.2" fill="#2D1B0E"/>
+                    <circle cx="26.7" cy="24.2" r="0.7" fill="#FFFFFF"/>
+                    <circle cx="38.7" cy="24.2" r="0.7" fill="#FFFFFF"/>
+                    <ellipse cx="21" cy="28" rx="2.5" ry="1.3" fill="#F4A7A7" opacity="0.75"/>
+                    <ellipse cx="43" cy="28" rx="2.5" ry="1.3" fill="#F4A7A7" opacity="0.75"/>
+                    <path d="M29 29C30.5 31.2 33.5 31.2 35 29" stroke="#2D1B0E" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>`,
+            // Tipe 5: potongan lembut bertepi jelas
+            5: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="19" cy="18" rx="10" ry="7.5" fill="#9C6F49"/>
+                    <ellipse cx="44" cy="19" rx="11" ry="8" fill="#8B5E3C"/>
+                    <ellipse cx="30" cy="34" rx="12" ry="8" fill="#9C6F49"/>
+                    <circle cx="26" cy="33" r="1.6" fill="#2D1B0E"/>
+                    <circle cx="34" cy="33" r="1.6" fill="#2D1B0E"/>
+                    <path d="M28 36.5C29.5 37.8 30.5 37.8 32 36.5" stroke="#2D1B0E" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>`,
+            // Tipe 6: potongan lembek bertepi kasar seperti bubur
+            6: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 24C9 18 17 12 24 14C29 9 39 10 42 16C50 15 56 22 52 28C56 34 49 40 41 37C36 42 25 41 22 36C14 38 8 31 12 24Z" fill="#A67B5B"/>
+                    <circle cx="26" cy="24" r="2" fill="#2D1B0E"/>
+                    <circle cx="38" cy="24" r="2" fill="#2D1B0E"/>
+                    <path d="M28 30C29.5 28.5 31 30.5 32.5 29C34 28.5 35.5 30.5 36.5 29" stroke="#2D1B0E" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>`,
+            // Tipe 7: cair seluruhnya tanpa potongan padat
+            7: `<svg viewBox="0 0 64 48" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 28C10 22 20 14 32 16C44 18 56 22 53 31C50 39 38 41 26 39C14 37 16 33 14 28Z" fill="#B58963"/>
+                    <circle cx="52" cy="14" r="3" fill="#B58963"/>
+                    <circle cx="13" cy="15" r="2.2" fill="#B58963"/>
+                    <path d="M24 27C25 25 27 25 28 27" stroke="#2D1B0E" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M36 27C37 25 39 25 40 27" stroke="#2D1B0E" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="32" cy="32.5" r="2.4" fill="#2D1B0E"/>
+                </svg>`
+        };
+
+        const BRISTOL_SCALE = [
+            { value: 1, title: "Tipe 1 — Gumpalan Keras", desc: "Kecil terpisah seperti kacang, sulit keluar.", badgeClass: "bg-amber-100 text-amber-800", category: "Sembelit", color: "#D97706" },
+            { value: 2, title: "Tipe 2 — Sosis Menggumpal", desc: "Berbentuk sosis tetapi keras & bergerigi.", badgeClass: "bg-amber-100 text-amber-800", category: "Sembelit", color: "#F59E0B" },
+            { value: 3, title: "Tipe 3 — Sosis Retak", desc: "Normal, memiliki retakan di permukaan.", badgeClass: "bg-sage-100 text-sage-600", category: "Normal", color: "#689F6B" },
+            { value: 4, title: "Tipe 4 — Sosis Mulus", desc: "Ideal, sangat halus dan lembut keluar.", badgeClass: "bg-emerald-100 text-emerald-700", category: "Ideal", color: "#476B4A" },
+            { value: 5, title: "Tipe 5 — Potongan Lembut", desc: "Lunak bertepi jelas, kurang serat ringan.", badgeClass: "bg-sky-100 text-sky-700", category: "Agak Lunak", color: "#38BDF8" },
+            { value: 6, title: "Tipe 6 — Lembek / Bubur", desc: "Potongan lembek bertepi kasar (diare ringan).", badgeClass: "bg-rose-100 text-rose-700", category: "Diare", color: "#FB7185" },
+            { value: 7, title: "Tipe 7 — Cair Sepenuhnya", desc: "Tidak ada padatan sama sekali (diare).", badgeClass: "bg-rose-100 text-rose-700", category: "Diare", color: "#E11D48" }
+        ];
+
+        const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+        // Opsi makanan personal untuk Cek Gaya Hidup
+        const FOOD_OPTIONS = [
+            { id: "Nasi goreng", label: "🍚 Nasi goreng" },
+            { id: "Mie pangsit medan", label: "🍜 Mie pangsit medan" },
+            { id: "Kwetiau goreng", label: "🥢 Kwetiau goreng" },
+            { id: "Salad", label: "🥗 Salad" },
+            { id: "Ayam goreng", label: "🍗 Ayam goreng" },
+            { id: "Junk food", label: "🍔 Junk food" },
+            { id: "Nasi padang", label: "🍛 Nasi padang" },
+            { id: "Babi panggang karo", label: "🥩 Babi panggang karo" },
+            { id: "Kidu-kidu", label: "🍲 Kidu-kidu" },
+            { id: "Saksang", label: "🍖 Saksang" },
+            { id: "Nasi putih", label: "🍚 Nasi putih" },
+            { id: "Nasi merah", label: "🌾 Nasi merah" },
+            { id: "Indomie", label: "🍝 Indomie" },
+            { id: "Buah & sayur", label: "🍎 Buah & sayur" }
+        ];
+
+        // Ilustrasi SVG Kartun Poop Sedih/Khawatir (untuk pengingat >= 3 hari)
+        const SAD_POOP_SVG = `<svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 10C30 16 22 18 22 25C22 26 22.5 27 23 27.5C16.5 28.5 13 33 13 38.5C13 40 13.5 41.2 14.2 42.3C10.5 44 8.5 47.2 8.5 50.8C8.5 56 14 59 32 59C50 59 55.5 56 55.5 50.8C55.5 47.2 53.5 44 49.8 42.3C50.5 41.2 51 40 51 38.5C51 33 47.5 28.5 41 27.5C41.5 27 42 26 42 25C42 19 36 16 32 10Z" fill="#A67B5B"/>
+            <path d="M21 38L27 40" stroke="#2D1B0E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M43 38L37 40" stroke="#2D1B0E" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="25" cy="44" r="2.8" fill="#2D1B0E"/>
+            <circle cx="39" cy="44" r="2.8" fill="#2D1B0E"/>
+            <path d="M27 51.5C29 48.5 35 48.5 37 51.5" stroke="#2D1B0E" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M49 30C49 30 53 34 53 36.5C53 38.5 51.2 40 49 40C46.8 40 45 38.5 45 36.5C45 34 49 30 49 30Z" fill="#60A5FA"/>
+        </svg>`;
+
+        const HAPPY_POOP_SVG = `<svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 10C30 16 22 18 22 25C22 26 22.5 27 23 27.5C16.5 28.5 13 33 13 38.5C13 40 13.5 41.2 14.2 42.3C10.5 44 8.5 47.2 8.5 50.8C8.5 56 14 59 32 59C50 59 55.5 56 55.5 50.8C55.5 47.2 53.5 44 49.8 42.3C50.5 41.2 51 40 51 38.5C51 33 47.5 28.5 41 27.5C41.5 27 42 26 42 25C42 19 36 16 32 10Z" fill="#8B5E3C"/>
+            <circle cx="25" cy="43" r="3" fill="#2D1B0E"/>
+            <circle cx="39" cy="43" r="3" fill="#2D1B0E"/>
+            <circle cx="26" cy="42" r="1" fill="#FFFFFF"/>
+            <circle cx="40" cy="42" r="1" fill="#FFFFFF"/>
+            <path d="M27.5 48.5C29 51 35 51 36.5 48.5" stroke="#2D1B0E" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="20" cy="47" rx="3.2" ry="1.8" fill="#F4A7A7" opacity="0.7"/>
+            <ellipse cx="44" cy="47" rx="3.2" ry="1.8" fill="#F4A7A7" opacity="0.7"/>
+        </svg>`;
+
+        // State Aplikasi
+        let records = [];
+        let checkins = [];
+        let userProfile = { name: "", age: "", gender: "" };
+        let activeFilter = "all";
+        let pendingDeleteAction = null;
+        let monthlyChartInstance = null;
+        let bristolChartInstance = null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let recordsColRef = null;
+        let checkinsColRef = null;
+        let profileDocRef = null;
+
+        // Elemen DOM
+        const syncDot = document.getElementById("syncDot");
+        const syncStatus = document.getElementById("syncStatus");
+        const headerGreeting = document.getElementById("headerGreeting");
+        const headerAvatarInitial = document.getElementById("headerAvatarInitial");
+        const mascotHeadline = document.getElementById("mascotHeadline");
+        const profilePromptCard = document.getElementById("profilePromptCard");
+
+        const formModal = document.getElementById("formModal");
+        const formModalTitle = document.getElementById("formModalTitle");
+        const babForm = document.getElementById("babForm");
+        const editRecordId = document.getElementById("editRecordId");
+        const inputDateOnly = document.getElementById("inputDateOnly");
+        const inputTimeStart = document.getElementById("inputTimeStart");
+        const inputTimeEnd = document.getElementById("inputTimeEnd");
+        const liveDayText = document.getElementById("liveDayText");
+        const liveDurationChip = document.getElementById("liveDurationChip");
+        const formattedDateTimePreview = document.getElementById("formattedDateTimePreview");
+        const inputColor = document.getElementById("inputColor");
+        const inputNote = document.getElementById("inputNote");
+        const submitBtn = document.getElementById("submitBtn");
+        const bristolOptionsEl = document.getElementById("bristolOptions");
+
+        const recordsListEl = document.getElementById("recordsList");
+        const recentRecordsPreviewEl = document.getElementById("recentRecordsPreview");
+        const emptyStateEl = document.getElementById("emptyState");
+        const emptyStateDesc = document.getElementById("emptyStateDesc");
+
+        const statTodayEl = document.getElementById("statToday");
+        const statWeekEl = document.getElementById("statWeek");
+        const statMonthEl = document.getElementById("statMonth");
+        const statMonthAvgEl = document.getElementById("statMonthAvg");
+        const statYearEl = document.getElementById("statYear");
+        const statYearAvgEl = document.getElementById("statYearAvg");
+
+        const labelCurrentMonth = document.getElementById("labelCurrentMonth");
+        const labelCurrentYearBadge = document.getElementById("labelCurrentYearBadge");
+        const labelChartYear = document.getElementById("labelChartYear");
+        const monthTotalDetail = document.getElementById("monthTotalDetail");
+        const monthAvgDetail = document.getElementById("monthAvgDetail");
+        const monthTopType = document.getElementById("monthTopType");
+
+        const profileForm = document.getElementById("profileForm");
+        const profileNameInput = document.getElementById("profileName");
+        const profileAgeInput = document.getElementById("profileAge");
+        const profileGenderInput = document.getElementById("profileGender");
+        const profileAvatarInitial = document.getElementById("profileAvatarInitial");
+        const profileDisplayName = document.getElementById("profileDisplayName");
+        const profileDisplayAge = document.getElementById("profileDisplayAge");
+        const profileDisplayGender = document.getElementById("profileDisplayGender");
+
+        const confirmModal = document.getElementById("confirmModal");
+        const confirmTitle = document.getElementById("confirmTitle");
+        const confirmMessage = document.getElementById("confirmMessage");
+        const toastEl = document.getElementById("toast");
+
+        // Elemen DOM Fitur Pintar Baru
+        const poopReminderCard = document.getElementById("poopReminderCard");
+        const poopReminderIcon = document.getElementById("poopReminderIcon");
+        const poopReminderBadge = document.getElementById("poopReminderBadge");
+        const poopReminderTitle = document.getElementById("poopReminderTitle");
+        const poopReminderDesc = document.getElementById("poopReminderDesc");
+
+        const homeSmartFeedbackText = document.getElementById("homeSmartFeedbackText");
+        const homeSmartFeedbackNote = document.getElementById("homeSmartFeedbackNote");
+        const statsSmartFeedbackText = document.getElementById("statsSmartFeedbackText");
+        const statsSmartFeedbackNote = document.getElementById("statsSmartFeedbackNote");
+        const noteLiveInsightEl = document.getElementById("noteLiveInsight");
+        const checkinForm = document.getElementById("checkinForm");
+        const foodOptionsGrid = document.getElementById("foodOptionsGrid");
+        const checkinFoodOther = document.getElementById("checkinFoodOther");
+        const checkinWater = document.getElementById("checkinWater");
+        const waterCountBadge = document.getElementById("waterCountBadge");
+        const analysisResultCard = document.getElementById("analysisResultCard");
+        const analysisScoreValue = document.getElementById("analysisScoreValue");
+        const analysisScoreLabel = document.getElementById("analysisScoreLabel");
+        const analysisSummaryText = document.getElementById("analysisSummaryText");
+        const analysisActionsList = document.getElementById("analysisActionsList");
+        const checkinHistoryList = document.getElementById("checkinHistoryList");
+        function formatDateTimeID(isoString) {
+            const date = new Date(isoString);
+            if (isNaN(date.getTime())) return isoString;
+            return date.toLocaleString("id-ID", {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+            }).replace(/\./g, ":");
+        }
+
+        function getDayNameID(isoString) {
+            const date = new Date(isoString);
+            if (isNaN(date.getTime())) return "-";
+            return date.toLocaleDateString("id-ID", { weekday: "long" });
+        }
+
+        function getDateOnlyID(isoString) {
+            const date = new Date(isoString);
+            if (isNaN(date.getTime())) return "-";
+            return date.toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+        }
+
+        function formatClockWIB(timeStr) {
+            if (!timeStr) return "-";
+            return `${timeStr.slice(0, 5).replace(/\./g, ":")} WIB`;
+        }
+
+        function formatDurationLabel(startStr, endStr) {
+            if (!startStr || !endStr) return "";
+            const [sH, sM] = startStr.split(":").map(Number);
+            const [eH, eM] = endStr.split(":").map(Number);
+            if ([sH, sM, eH, eM].some(Number.isNaN)) return "";
+            let diffMins = (eH * 60 + eM) - (sH * 60 + sM);
+            if (diffMins < 0) diffMins += 24 * 60;
+            if (diffMins === 0) return "kurang dari 1 menit";
+            if (diffMins < 60) return `${diffMins} menit`;
+            const hrs = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            return mins > 0 ? `${hrs} jam ${mins} menit` : `${hrs} jam`;
+        }
+
+        function getTimeRangeID(item) {
+            const start = (item.timeStart || (item.dateTime && item.dateTime.includes("T") ? item.dateTime.split("T")[1].slice(0, 5) : "08:00")).slice(0, 5);
+            const end = (item.timeEnd || start).slice(0, 5);
+            const dur = formatDurationLabel(start, end);
+            const rangeStr = `${formatClockWIB(start)} – ${formatClockWIB(end)}`;
+            return dur ? `${rangeStr} (${dur})` : rangeStr;
+        }
+
+        function combineDateAndTime(dateStr, timeStr) {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            const localNow = new Date(now.getTime() - offset);
+            const fallbackDate = localNow.toISOString().slice(0, 10);
+            const fallbackTime = localNow.toISOString().slice(11, 16);
+
+            const cleanDate = (dateStr && dateStr.trim()) ? dateStr.trim() : fallbackDate;
+            const cleanTime = (timeStr && timeStr.trim()) ? timeStr.trim().slice(0, 5) : fallbackTime;
+            return `${cleanDate}T${cleanTime}`;
+        }
+
+        function updateDateTimeHelperPreview() {
+            const startClock = (inputTimeStart.value || "08:00").slice(0, 5);
+            const endClock = (inputTimeEnd.value || startClock).slice(0, 5);
+            const combined = combineDateAndTime(inputDateOnly.value, startClock);
+            const dayName = getDayNameID(combined);
+            const dateText = getDateOnlyID(combined);
+            const durText = formatDurationLabel(startClock, endClock);
+
+            liveDayText.textContent = dayName;
+            if (durText) {
+                liveDurationChip.textContent = `⏱ ${durText}`;
+                liveDurationChip.classList.remove("hidden");
+            } else {
+                liveDurationChip.classList.add("hidden");
+            }
+            formattedDateTimePreview.textContent = `Terekap: ${dayName}, ${dateText} • ${formatClockWIB(startClock)} – ${formatClockWIB(endClock)}`;
+        }
+
+        inputDateOnly.addEventListener("input", updateDateTimeHelperPreview);
+        inputTimeStart.addEventListener("input", () => {
+            if (!inputTimeEnd.value) {
+                inputTimeEnd.value = inputTimeStart.value;
+            }
+            updateDateTimeHelperPreview();
+        });
+        inputTimeEnd.addEventListener("input", updateDateTimeHelperPreview);
+
+        function escapeHTML(str) {
+            const div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Mesin Analisis Pintar untuk Catatan Tambahan (Additional Note)
+        function analyzeAdditionalNote(noteText, bristolType = null) {
+            const raw = (noteText || "").trim();
+            if (!raw) {
+                return {
+                    hasNote: false,
+                    tags: [],
+                    tip: ""
+                };
+            }
+
+            const lower = raw.toLowerCase();
+            const tags = [];
+            const tips = [];
+
+            // 1. Deteksi sinyal nyeri / mengejan / wasir / darah
+            if (/(sakit|nyeri|perih|ngilu|kram|melilit|menusuk)/.test(lower)) {
+                tags.push({ label: "Ada rasa nyeri/tidak nyaman", tone: "bg-rose-100 text-rose-700" });
+                tips.push("Perhatikan pola nyeri dan jangan memaksakan mengejan; jika nyeri makin kuat atau berulang, konsultasikan ke orang tua/wali atau dokter.");
+            }
+            if (/(mengejan|keras|susah keluar|tertahan|ngedan)/.test(lower)) {
+                tags.push({ label: "Mengejan / susah keluar", tone: "bg-amber-100 text-amber-800" });
+                tips.push("Coba posisikan kaki sedikit lebih tinggi (pijakan kecil) saat duduk di toilet, serta cukupi air putih dan serat harian.");
+            }
+            if (/(darah|berdarah|merah segar|feses hitam|hitam pekat)/.test(lower)) {
+                tags.push({ label: "Sinyal warna/darah perlu dicek", tone: "bg-rose-100 text-rose-700" });
+                tips.push("Catatan menyebutkan darah atau warna gelap pekat—sebaiknya segera periksakan atau beri tahu orang tua/wali/tenaga medis.");
+            }
+
+            // 2. Deteksi pemicu makanan / minuman / gaya hidup
+            if (/(pedas|sambal|cabe|cabai|seblak|mendoan|gorengan|minyak|lemak|santan|bpk|saksang|kidu|padang|indomie|mie|kopi|susu|keju|junk food)/.test(lower)) {
+                tags.push({ label: "Terkait makanan/minuman", tone: "bg-amber-100 text-amber-800" });
+                tips.push("Pemicu dari makanan/minuman tertentu bisa memengaruhi tekstur & kelancaran BAB; catat polanya agar kamu tahu mana yang paling cocok.");
+            }
+            if (/(air hangat|air putih|minum air|serat|sayur|buah|pepaya|pisang|yogurt|probiotik)/.test(lower)) {
+                tags.push({ label: "Kebiasaan baik pendukung", tone: "bg-sage-100 text-sage-600" });
+                tips.push("Kebiasaan minum air atau asupan serat/probiotik yang kamu tulis sangat membantu menjaga ritme pencernaan.");
+            }
+
+            // 3. Deteksi rasa lega / lancar / kebiasaan menahan BAB
+            if (/(lancar|lega|plong|nyaman|mudah|cepat)/.test(lower)) {
+                tags.push({ label: "Terasa lancar & lega", tone: "bg-emerald-100 text-emerald-700" });
+                tips.push("Respons pencernaan terasa lega—pola sebelum waktu BAB ini bisa kamu jadikan acuan baik.");
+            }
+            if (/(tahan|menahan|nahan|buru-buru|keburu|stres|begadang|kurang tidur)/.test(lower)) {
+                tags.push({ label: "Ritme / kebiasaan tertahan", tone: "bg-sky-100 text-sky-700" });
+                tips.push("Menahan BAB, kurang tidur, atau stres sering bikin pencernaan kurang sinkron; usahakan luangkan waktu tenang saat tubuh memberi sinyal.");
+            }
+
+            // 4. Sinkronisasi silang dengan Tipe Bristol jika ada
+            const typeNum = Number(bristolType);
+            if (!Number.isNaN(typeNum) && typeNum <= 2 && tags.length === 0) {
+                tags.push({ label: "Catatan pada feses keras", tone: "bg-amber-100 text-amber-800" });
+                tips.push("Catatan ini muncul saat tipe feses cenderung keras—tambah asupan cairan dan serat di hari berikutnya.");
+            } else if (!Number.isNaN(typeNum) && typeNum >= 6 && tags.length === 0) {
+                tags.push({ label: "Catatan pada feses lembek/cair", tone: "bg-rose-100 text-rose-700" });
+                tips.push("Catatan ini muncul saat feses lembek/cair—jaga hidrasi dan hindari dulu makanan pemicu iritasi.");
+            }
+
+            if (tags.length === 0) {
+                tags.push({ label: "Catatan observasi pribadi", tone: "bg-cream-200/80 text-cocoa-700" });
+                tips.push("Catatan tambahan tersimpan sebagai konteks pribadi untuk membandingkan kondisi antar waktu.");
+            }
+
+            return {
+                hasNote: true,
+                tags: tags.slice(0, 3),
+                tip: tips[0] || ""
+            };
+        }
+
+        function updateLiveNoteInsight() {
+            if (!noteLiveInsightEl || !inputNote) return;
+            const selectedType = babForm.querySelector('input[name="bristolType"]:checked')?.value || 4;
+            const res = analyzeAdditionalNote(inputNote.value, selectedType);
+            if (!res.hasNote) {
+                noteLiveInsightEl.classList.add("hidden");
+                noteLiveInsightEl.innerHTML = "";
+                return;
+            }
+            const badgesHTML = res.tags.map(t =>
+                `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${t.tone}">${escapeHTML(t.label)}</span>`
+            ).join(" ");
+            noteLiveInsightEl.innerHTML = `
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-cocoa-500">Analisis Catatan:</span>
+                    ${badgesHTML}
+                </div>
+                <p class="text-[11px] text-cocoa-600 leading-relaxed">${escapeHTML(res.tip)}</p>
+            `;
+            noteLiveInsightEl.classList.remove("hidden");
+        }
+
+        inputNote?.addEventListener("input", updateLiveNoteInsight);
+        bristolOptionsEl?.addEventListener("change", updateLiveNoteInsight);
+
+        function renderFoodOptions() {
+            if (!foodOptionsGrid) return;
+            foodOptionsGrid.innerHTML = FOOD_OPTIONS.map(food => `
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-cream-200 bg-cream-50/70 hover:border-cocoa-400 cursor-pointer transition has-[:checked]:border-cocoa-500 has-[:checked]:bg-cream-100 has-[:checked]:text-cocoa-800 text-xs font-semibold text-cocoa-600 select-none">
+                    <input type="checkbox" name="checkinFoods" value="${escapeHTML(food.id)}" class="sr-only">
+                    <span>${escapeHTML(food.label)}</span>
+                </label>
+            `).join("");
+        }
+
+        function renderProfileUI() {
+            const cleanName = (userProfile.name || "").trim();
+            const initial = cleanName ? cleanName.charAt(0).toUpperCase() : "?";
+
+            headerGreeting.textContent = cleanName ? `Halo, ${cleanName}!` : "Halo, Sahabat!";
+            headerAvatarInitial.textContent = initial;
+            profileAvatarInitial.textContent = initial;
+            profileDisplayName.textContent = cleanName || "Belum Diatur";
+            profileDisplayAge.textContent = userProfile.age ? `Usia: ${userProfile.age} thn` : "Usia: -";
+            profileDisplayGender.textContent = userProfile.gender ? `Jenis Kelamin: ${userProfile.gender}` : "Jenis Kelamin: -";
+
+            if (profileNameInput && document.activeElement !== profileNameInput && cleanName) {
+                profileNameInput.value = cleanName;
+            }
+            if (profileAgeInput && document.activeElement !== profileAgeInput && userProfile.age) {
+                profileAgeInput.value = userProfile.age;
+            }
+            if (profileGenderInput && document.activeElement !== profileGenderInput && userProfile.gender) {
+                profileGenderInput.value = userProfile.gender;
+            }
+
+            if (cleanName && userProfile.age && userProfile.gender) {
+                profilePromptCard.classList.add("hidden");
+                mascotHeadline.textContent = `Bagaimana pencernaanmu hari ini, ${cleanName}?`;
+            } else {
+                profilePromptCard.classList.remove("hidden");
+                mascotHeadline.textContent = "Bagaimana pencernaanmu hari ini?";
+            }
+        }
+
+        function switchTab(tabName) {
+            const targetId = `tab-${tabName}`;
+            const panels = document.querySelectorAll(".tab-panel");
+            let found = false;
+            panels.forEach(panel => {
+                if (panel.id === targetId) {
+                    panel.classList.remove("hidden");
+                    found = true;
+                } else {
+                    panel.classList.add("hidden");
+                }
+            });
+            if (!found && panels.length > 0) {
+                panels[0].classList.remove("hidden");
+                tabName = "beranda";
+            }
+
+            document.querySelectorAll(".bottom-dock-btn").forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle("liquid-pill-active", isActive);
+                btn.classList.toggle("text-cocoa-700", isActive);
+                btn.classList.toggle("font-bold", isActive);
+                btn.classList.toggle("text-cocoa-600", !isActive);
+                btn.classList.toggle("font-semibold", !isActive);
+            });
+
+            if (tabName === "statistik") {
+                updateCharts();
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        document.querySelectorAll(".bottom-dock-btn, .nav-tab-jump").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const targetTab = btn.dataset.tab;
+                if (targetTab) switchTab(targetTab);
+            });
+        });
+
+        document.getElementById("quickProfileBtn")?.addEventListener("click", () => switchTab("profil"));
+        document.getElementById("openProfileFromPromptBtn")?.addEventListener("click", () => switchTab("profil"));
+
+        function updatePoopReminder() {
+            if (!poopReminderCard) return;
+            const displayName = (userProfile.name || "").trim() || "Sahabat";
+
+            if (records.length === 0) {
+                poopReminderCard.className = "glass-card rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 border-amber-300 bg-amber-50/75 text-amber-950";
+                poopReminderIcon.innerHTML = SAD_POOP_SVG;
+                poopReminderBadge.className = "inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-amber-200 text-amber-900";
+                poopReminderBadge.textContent = "Pengingat Pencernaan";
+                poopReminderTitle.textContent = `${displayName}, belum ada catatan BAB nih!`;
+                poopReminderDesc.textContent = "Yuk mulai catat saat kamu BAB dan perhatikan asupan air putih serta serat harianmu.";
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+            const lastDate = new Date(sorted[0].dateTime);
+            const diffMs = Date.now() - lastDate.getTime();
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const diffHours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+
+            if (diffDays >= 3) {
+                poopReminderCard.className = "glass-card rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 border-rose-300 bg-rose-50/80 text-rose-950";
+                poopReminderIcon.innerHTML = SAD_POOP_SVG;
+                poopReminderBadge.className = "inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-rose-200 text-rose-800";
+                poopReminderBadge.textContent = `Sudah ${diffDays} Hari Belum Poop`;
+                poopReminderTitle.textContent = `Kamu belum poop sudah ${diffDays} hari, ${displayName}!`;
+                poopReminderDesc.textContent = "Coba banyak minum air putih, makan buah/sayur berserat, dan gerak ringan. Jika terasa tidak nyaman atau berlanjut, segera beri tahu orang tua/wali atau periksa ke dokter.";
+            } else {
+                const timeAgoText = diffDays >= 1 ? `${diffDays} hari lalu` : (diffHours >= 1 ? `${diffHours} jam lalu` : "baru saja");
+                poopReminderCard.className = "glass-card rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 border-sage-200 bg-sage-50/70 text-cocoa-800";
+                poopReminderIcon.innerHTML = HAPPY_POOP_SVG;
+                poopReminderBadge.className = "inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-sage-100 text-sage-600";
+                poopReminderBadge.textContent = "Ritme Terpantau";
+                poopReminderTitle.textContent = `Kerja bagus, ${displayName}! Pencernaanmu terpantau aktif.`;
+                poopReminderDesc.textContent = `Catatan BAB terakhir: ${timeAgoText} (Tipe ${sorted[0].type}). Tetap jaga hidrasi dan pola makan seimbang ya!`;
+            }
+        }
+
+        // Update Feedback Pintar di Beranda & Statistik
+        function updateSmartFeedback(countMonth, countWeek) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            const monthRecords = records.filter(r => {
+                const d = new Date(r.dateTime);
+                return !isNaN(d.getTime()) && d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+            });
+
+            const sample = monthRecords.length > 0 ? monthRecords : records;
+            let feedbackText = "";
+            let healthNote = "";
+
+            if (sample.length === 0) {
+                feedbackText = "Belum ada cukup data untuk dianalisis. Tambahkan beberapa catatan BAB agar Feedback Pintar bisa membaca pola pencernaanmu.";
+            } else {
+                const sumType = sample.reduce((acc, r) => acc + Number(r.type || 4), 0);
+                const avgType = sumType / sample.length;
+                const avgFormatted = avgType.toFixed(1).replace(".", ",");
+
+                const hardCount = sample.filter(r => Number(r.type) <= 2).length;
+                const softCount = sample.filter(r => Number(r.type) >= 5).length;
+
+                if (avgType <= 2.4) {
+                    feedbackText = `Rata-rata bentuk fesesmu adalah Tipe ${avgFormatted} (cenderung keras/sembelit) dengan frekuensi ${countWeek}x minggu ini dan ${countMonth}x bulan ini. Yuk perbanyak minum air putih (minimal 8 gelas/hari), konsumsi serat seperti pepaya/sayur hijau, dan sempatkan olahraga ringan.`;
+                } else if (avgType <= 4.4) {
+                    feedbackText = `Keren! Rata-rata bentuk fesesmu berada di Tipe ${avgFormatted} (Normal/Ideal) dengan frekuensi ${countWeek}x minggu ini dan ${countMonth}x bulan ini. Pertahankan pola makan berserat, hidrasi yang cukup, dan jadwal makan yang teratur ya!`;
+                } else {
+                    feedbackText = `Rata-rata bentuk fesesmu berada di Tipe ${avgFormatted} (cenderung lembek/cair) dengan frekuensi ${countWeek}x minggu ini dan ${countMonth}x bulan ini. Pastikan tubuh tetap terhidrasi (air/oralit/elektrolit), kurangi makanan terlalu pedas atau berminyak, dan istirahat yang cukup.`;
+                }
+
+                if (hardCount >= 4) {
+                    healthNote = "Catatan ramah: Kamu mengalami feses keras (Tipe 1–2) beberapa kali. Jika keluhan ini berlanjut lama atau disertai nyeri, ada baiknya berdiskusi dengan orang tua/wali atau tenaga kesehatan.";
+                } else if (softCount >= 4) {
+                    healthNote = "Catatan ramah: Kamu mengalami feses lembek/cair (Tipe 5–7) beberapa kali. Jika keluhan ini terus berulang, jangan ragu berdiskusi dengan orang tua/wali atau tenaga kesehatan.";
+                }
+
+                // Analisis pola dari catatan tambahan (additional note) pada sampel catatan
+                const notesWithText = sample.filter(r => r.note && r.note.trim().length > 0);
+                if (notesWithText.length > 0) {
+                    const combinedNotes = notesWithText.map(r => r.note.toLowerCase()).join(" ");
+                    if (/(sakit|nyeri|perih|darah|berdarah|mengejan)/.test(combinedNotes)) {
+                        feedbackText += " Dari catatan tambahanmu, terdeteksi sinyal seperti nyeri/mengejan atau keluhan khusus—pantau terus dan konsultasikan ke orang tua/wali atau tenaga medis bila perlu.";
+                        if (!healthNote) {
+                            healthNote = "Perhatian dari catatan tambahan: Ada penyebutan rasa tidak nyaman/mengejan/keluhan khusus. Jika berlanjut, sebaiknya periksakan diri.";
+                        }
+                    } else if (/(pedas|sambal|gorengan|minyak|kopi|junk food|indomie)/.test(combinedNotes)) {
+                        feedbackText += " Catatan tambahanmu juga menunjukkan beberapa pemicu makanan/minuman—bandingkan dengan tipe Bristol agar makin tahu batas nyaman tubuhmu.";
+                    } else if (/(lancar|lega|plong|air hangat|serat)/.test(combinedNotes)) {
+                        feedbackText += " Catatan tambahanmu banyak menyoroti rasa lega/lancar dan kebiasaan pendukung yang positif.";
+                    }
+                }
+            }
+
+            homeSmartFeedbackText.textContent = feedbackText;
+            statsSmartFeedbackText.textContent = feedbackText;
+
+            if (healthNote) {
+                homeSmartFeedbackNote.textContent = healthNote;
+                homeSmartFeedbackNote.classList.remove("hidden");
+                statsSmartFeedbackNote.textContent = healthNote;
+                statsSmartFeedbackNote.classList.remove("hidden");
+            } else {
+                homeSmartFeedbackNote.classList.add("hidden");
+                statsSmartFeedbackNote.classList.add("hidden");
+            }
+        }
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove("hidden");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toastEl.classList.add("hidden");
+            }, 2600);
+        }
+
+        function setSyncIndicator(state, text) {
+            syncStatus.textContent = text;
+            if (state === "connected") {
+                syncDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+            } else if (state === "error") {
+                syncDot.className = "w-2 h-2 rounded-full bg-rose-500";
+            } else {
+                syncDot.className = "w-2 h-2 rounded-full bg-amber-400";
+            }
+        }
+
+        function getCurrentLocalDateTime() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+        }
+
+        function setDateTimeInputs(isoOrLocalStr, startVal = "", endVal = "") {
+            const safeVal = (isoOrLocalStr && isoOrLocalStr.includes("T")) ? isoOrLocalStr : getCurrentLocalDateTime();
+            const [dPart, tPart] = safeVal.split("T");
+            const baseTime = (tPart || "08:00").slice(0, 5);
+
+            inputDateOnly.value = dPart || getCurrentLocalDateTime().slice(0, 10);
+            inputTimeStart.value = (startVal || baseTime).slice(0, 5);
+
+            if (endVal) {
+                inputTimeEnd.value = endVal.slice(0, 5);
+            } else {
+                const [h, m] = inputTimeStart.value.split(":").map(Number);
+                const endTotal = (h * 60 + m + 10) % (24 * 60);
+                const eh = String(Math.floor(endTotal / 60)).padStart(2, "0");
+                const em = String(endTotal % 60).padStart(2, "0");
+                inputTimeEnd.value = `${eh}:${em}`;
+            }
+
+            updateDateTimeHelperPreview();
+        }
+
+        function renderBristolOptions() {
+            if (!bristolOptionsEl) return;
+            bristolOptionsEl.innerHTML = BRISTOL_SCALE.map(item => `
+                <label class="flex items-center gap-3 p-3 rounded-2xl border border-cream-200 bg-cream-50/60 hover:border-cocoa-400 cursor-pointer transition has-[:checked]:border-cocoa-500 has-[:checked]:bg-cream-100 has-[:checked]:ring-2 has-[:checked]:ring-cream-200">
+                    <input type="radio" name="bristolType" value="${item.value}" class="sr-only" ${item.value === 4 ? "checked" : ""} required>
+                    <div class="w-16 h-12 shrink-0 rounded-xl bg-white border border-cream-200 p-1 flex items-center justify-center">
+                        ${BRISTOL_SVGS[item.value] || ""}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-cocoa-800">${item.title}</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.badgeClass}">${item.category}</span>
+                        </div>
+                        <p class="text-[11px] text-cocoa-400 mt-0.5">${item.desc}</p>
+                    </div>
+                </label>
+            `).join("");
+        }
+
+        function openFormModal(record = null) {
+            if (record) {
+                formModalTitle.textContent = "Edit Catatan BAB";
+                editRecordId.value = record.id;
+                setDateTimeInputs(record.dateTime || getCurrentLocalDateTime(), record.timeStart || "", record.timeEnd || "");
+                inputColor.value = record.color || "";
+                inputNote.value = record.note || "";
+                const radio = babForm.querySelector(`input[name="bristolType"][value="${record.type}"]`);
+                if (radio) radio.checked = true;
+                submitBtn.textContent = "Perbarui Catatan";
+            } else {
+                formModalTitle.textContent = "Tambah Catatan BAB";
+                editRecordId.value = "";
+                setDateTimeInputs(getCurrentLocalDateTime());
+                inputColor.value = "";
+                inputNote.value = "";
+                const defaultRadio = babForm.querySelector('input[name="bristolType"][value="4"]');
+                if (defaultRadio) defaultRadio.checked = true;
+                submitBtn.textContent = "Simpan Catatan";
+            }
+            updateLiveNoteInsight();
+            formModal.classList.remove("hidden");
+            formModal.classList.add("flex");
+        }
+
+        function closeFormModal() {
+            formModal.classList.add("hidden");
+            formModal.classList.remove("flex");
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            pendingDeleteAction = onConfirm;
+            confirmModal.classList.remove("hidden");
+            confirmModal.classList.add("flex");
+        }
+
+        function buildRecordCardHTML(item, compact = false) {
+            const info = BRISTOL_SCALE.find(b => b.value === Number(item.type)) || BRISTOL_SCALE[3];
+            const dayName = getDayNameID(item.dateTime);
+            const dateText = getDateOnlyID(item.dateTime);
+            const timeRangeText = getTimeRangeID(item);
+            const colorTag = item.color ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cream-100 text-cocoa-600">${escapeHTML(item.color)}</span>` : "";
+            const noteAnalysis = analyzeAdditionalNote(item.note, item.type);
+            const noteTagsHTML = (!compact && noteAnalysis.hasNote)
+                ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${noteAnalysis.tags.map(t => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${t.tone}">${escapeHTML(t.label)}</span>`).join("")}</div>`
+                : "";
+            const noteTipHTML = (!compact && noteAnalysis.hasNote && noteAnalysis.tip)
+                ? `<p class="text-[11px] text-sage-600 font-medium mt-1">💡 ${escapeHTML(noteAnalysis.tip)}</p>`
+                : "";
+            const noteHTML = (!compact && item.note)
+                ? `<div class="mt-1.5 bg-cream-50 rounded-2xl px-3 py-2 border border-cream-200/70">
+                        <p class="text-xs text-cocoa-700">${escapeHTML(item.note)}</p>
+                        ${noteTagsHTML}
+                        ${noteTipHTML}
+                   </div>`
+                : "";
+            const actionsHTML = compact ? "" : `
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="window.editRecord('${item.id}')" class="p-2 rounded-xl text-cocoa-500 hover:bg-cream-100 transition cursor-pointer" title="Edit">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </button>
+                    <button type="button" onclick="window.requestDeleteRecord('${item.id}')" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 transition cursor-pointer" title="Hapus">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            `;
+
+            return `
+                <div class="bg-white rounded-3xl p-4 border border-cream-200 shadow-sm flex items-start gap-3">
+                    <div class="w-14 h-11 shrink-0 rounded-2xl bg-cream-50 border border-cream-200 p-1 flex items-center justify-center">
+                        ${BRISTOL_SVGS[info.value] || ""}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-cocoa-700 bg-cream-100">${escapeHTML(dayName)}</span>
+                                    <span class="text-[11px] font-semibold text-cocoa-600">${escapeHTML(dateText)}</span>
+                                    <span class="text-[11px] font-bold text-sage-600">• ${escapeHTML(timeRangeText)}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm font-bold text-cocoa-800 truncate">${info.title}</p>
+                            </div>
+                            ${actionsHTML}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${info.badgeClass}">${info.category}</span>
+                            ${colorTag}
+                        </div>
+                        ${noteHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateCharts() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const monthlyCounts = new Array(12).fill(0);
+            const bristolCounts = new Array(7).fill(0);
+
+            records.forEach(r => {
+                const d = new Date(r.dateTime);
+                if (!isNaN(d.getTime()) && d.getFullYear() === currentYear) {
+                    monthlyCounts[d.getMonth()]++;
+                    const t = Number(r.type);
+                    if (t >= 1 && t <= 7) bristolCounts[t - 1]++;
+                }
+            });
+
+            const monthlyCanvas = document.getElementById("monthlyChartCanvas");
+            if (monthlyCanvas && typeof Chart !== "undefined") {
+                if (monthlyChartInstance) monthlyChartInstance.destroy();
+                monthlyChartInstance = new Chart(monthlyCanvas, {
+                    type: "bar",
+                    data: {
+                        labels: MONTH_NAMES,
+                        datasets: [{
+                            label: "Jumlah BAB",
+                            data: monthlyCounts,
+                            backgroundColor: "#8B5E3C",
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    }
+                });
+            }
+
+            const bristolCanvas = document.getElementById("bristolChartCanvas");
+            if (bristolCanvas && typeof Chart !== "undefined") {
+                if (bristolChartInstance) bristolChartInstance.destroy();
+                bristolChartInstance = new Chart(bristolCanvas, {
+                    type: "doughnut",
+                    data: {
+                        labels: BRISTOL_SCALE.map(b => `Tipe ${b.value}`),
+                        datasets: [{
+                            data: bristolCounts,
+                            backgroundColor: BRISTOL_SCALE.map(b => b.color),
+                            borderWidth: 2,
+                            borderColor: "#ffffff"
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
+                    }
+                });
+            }
+        }
+
+        function updateStats() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+            const startOfToday = new Date(currentYear, currentMonth, now.getDate());
+            const startOfWeek = new Date(startOfToday);
+            startOfWeek.setDate(startOfToday.getDate() - 6);
+
+            let countToday = 0;
+            let countWeek = 0;
+            let countMonth = 0;
+            let countYear = 0;
+            const monthTypeMap = {};
+
+            records.forEach(r => {
+                const d = new Date(r.dateTime);
+                if (isNaN(d.getTime())) return;
+                if (d >= startOfToday) countToday++;
+                if (d >= startOfWeek) countWeek++;
+                if (d.getFullYear() === currentYear) {
+                    countYear++;
+                    if (d.getMonth() === currentMonth) {
+                        countMonth++;
+                        monthTypeMap[r.type] = (monthTypeMap[r.type] || 0) + 1;
+                    }
+                }
+            });
+
+            const weeksElapsed = Math.max(1, now.getDate() / 7);
+            const avgMonth = (countMonth / weeksElapsed).toFixed(1).replace(".", ",");
+            const monthsElapsed = Math.max(1, currentMonth + 1);
+            const avgYear = (countYear / monthsElapsed).toFixed(1).replace(".", ",");
+
+            let topTypeText = "Belum ada data";
+            let topCount = 0;
+            Object.entries(monthTypeMap).forEach(([t, c]) => {
+                if (c > topCount) {
+                    topCount = c;
+                    topTypeText = `Tipe ${t} (${c}x)`;
+                }
+            });
+
+            statTodayEl.textContent = countToday;
+            statWeekEl.textContent = countWeek;
+            statMonthEl.textContent = countMonth;
+            statMonthAvgEl.textContent = `${avgMonth} / minggu`;
+            statYearEl.textContent = countYear;
+            statYearAvgEl.textContent = `${avgYear} / bulan`;
+
+            labelCurrentMonth.textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+            labelCurrentYearBadge.textContent = `${currentYear}`;
+            labelChartYear.textContent = `${currentYear}`;
+            monthTotalDetail.textContent = `${countMonth} kali`;
+            monthAvgDetail.textContent = `${avgMonth} kali/mgg`;
+            monthTopType.textContent = topTypeText;
+
+            updatePoopReminder();
+            updateSmartFeedback(countMonth, countWeek);
+            updateCharts();
+        }
+
+        function renderRecords() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            const sorted = [...records].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+            // Preview 3 catatan terbaru di Beranda
+            if (sorted.length === 0) {
+                recentRecordsPreviewEl.innerHTML = `<p class="text-xs text-cocoa-400 text-center py-4">Belum ada catatan BAB.</p>`;
+            } else {
+                recentRecordsPreviewEl.innerHTML = sorted.slice(0, 3).map(item => buildRecordCardHTML(item, true)).join("");
+            }
+
+            // Filter untuk halaman Riwayat
+            const filtered = sorted.filter(item => {
+                const d = new Date(item.dateTime);
+                if (isNaN(d.getTime())) return false;
+                if (activeFilter === "month") return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+                if (activeFilter === "year") return d.getFullYear() === currentYear;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                recordsListEl.innerHTML = "";
+                emptyStateEl.classList.remove("hidden");
+                emptyStateDesc.innerHTML = activeFilter === "all"
+                    ? "Tekan tombol <strong>Tambah Catatan BAB</strong> di Beranda untuk mulai mencatat."
+                    : "Tidak ada catatan untuk filter periode ini.";
+            } else {
+                emptyStateEl.classList.add("hidden");
+                recordsListEl.innerHTML = filtered.map(item => buildRecordCardHTML(item, false)).join("");
+            }
+
+            updateStats();
+        }
+
+        function closeConfirmModal() {
+            confirmModal.classList.add("hidden");
+            confirmModal.classList.remove("flex");
+            pendingDeleteAction = null;
+        }
+
+        window.editRecord = function(id) {
+            const target = records.find(r => r.id === id);
+            if (target) openFormModal(target);
+        };
+
+        window.requestDeleteRecord = function(id) {
+            openConfirmModal(
+                "Hapus Catatan Ini?",
+                "Catatan yang dihapus dari Firebase tidak dapat dikembalikan.",
+                async () => {
+                    if (!currentUser || !recordsColRef) return;
+                    try {
+                        await deleteDoc(doc(recordsColRef, id));
+                        showToast("Catatan berhasil dihapus.");
+                    } catch (err) {
+                        console.error("Gagal menghapus:", err);
+                        showToast("Gagal menghapus catatan.");
+                    }
+                }
+            );
+        };
+
+        // Event Listeners Modal & Tombol Tambah Catatan BAB
+        document.getElementById("homeAddBtn")?.addEventListener("click", () => openFormModal(null));
+        document.getElementById("closeModalBtn")?.addEventListener("click", closeFormModal);
+        document.getElementById("cancelModalBtn")?.addEventListener("click", closeFormModal);
+        formModal.addEventListener("click", (e) => { if (e.target === formModal) closeFormModal(); });
+        confirmModal.addEventListener("click", (e) => { if (e.target === confirmModal) closeConfirmModal(); });
+        document.getElementById("confirmCancelBtn")?.addEventListener("click", closeConfirmModal);
+        document.getElementById("confirmYesBtn")?.addEventListener("click", () => {
+            if (typeof pendingDeleteAction === "function") pendingDeleteAction();
+            closeConfirmModal();
+        });
+
+        // Filter Buttons
+        document.querySelectorAll(".filter-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                activeFilter = btn.dataset.filter;
+                document.querySelectorAll(".filter-btn").forEach(b => {
+                    b.className = b === btn
+                        ? "filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer bg-cocoa-500 text-white"
+                        : "filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer text-cocoa-500 hover:bg-cream-100";
+                });
+                renderRecords();
+            });
+        });
+
+        // Submit Form Catatan BAB ke Firestore
+        babForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentUser || !recordsColRef) {
+                showToast("Belum terhubung ke database.");
+                return;
+            }
+            const selected = babForm.querySelector('input[name="bristolType"]:checked');
+            if (!selected) return;
+
+            const startClock = (inputTimeStart.value || "08:00").slice(0, 5);
+            const endClock = (inputTimeEnd.value || startClock).slice(0, 5);
+
+            const payload = {
+                dateTime: combineDateAndTime(inputDateOnly.value, startClock),
+                timeStart: startClock,
+                timeEnd: endClock,
+                type: Number(selected.value),
+                color: inputColor.value,
+                note: inputNote.value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            submitBtn.disabled = true;
+            try {
+                if (editRecordId.value) {
+                    await updateDoc(doc(recordsColRef, editRecordId.value), payload);
+                    showToast("Catatan berhasil diperbarui!");
+                } else {
+                    payload.createdAt = new Date().toISOString();
+                    await addDoc(recordsColRef, payload);
+                    showToast("Catatan BAB berhasil ditambahkan!");
+                }
+                closeFormModal();
+            } catch (err) {
+                console.error("Gagal menyimpan catatan:", err);
+                showToast("Gagal menyimpan catatan.");
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Submit Form Profil Pengguna ke Firestore
+        profileForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentUser || !profileDocRef) {
+                showToast("Belum terhubung ke database.");
+                return;
+            }
+            const saveBtn = document.getElementById("saveProfileBtn");
+            saveBtn.disabled = true;
+
+            const payload = {
+                name: profileNameInput.value.trim(),
+                age: Number(profileAgeInput.value),
+                gender: profileGenderInput.value,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(profileDocRef, payload, { merge: true });
+                showToast("Profil berhasil disimpan!");
+            } catch (err) {
+                console.error("Gagal menyimpan profil:", err);
+                showToast("Gagal menyimpan profil.");
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+
+        // Kontrol Slider / Tombol +/- Air Putih (Liter)
+        function formatLitersID(val) {
+            return `${Number(val).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1").replace(".", ",")} L`;
+        }
+        function updateWaterBadge(val) {
+            waterCountBadge.textContent = formatLitersID(val);
+        }
+        checkinWater.addEventListener("input", (e) => updateWaterBadge(e.target.value));
+        document.getElementById("waterMinusBtn").addEventListener("click", () => {
+            const val = Math.max(0, Number((Number(checkinWater.value) - 0.25).toFixed(2)));
+            checkinWater.value = val;
+            updateWaterBadge(val);
+        });
+        document.getElementById("waterPlusBtn").addEventListener("click", () => {
+            const val = Math.min(5, Number((Number(checkinWater.value) + 0.25).toFixed(2)));
+            checkinWater.value = val;
+            updateWaterBadge(val);
+        });
+
+        // Mesin Analisis Pintar (menggabungkan Check-in + Riwayat BAB Terakhir)
+        function generateSmartCheckinAnalysis(foods, waterLiters, exercise, discomfort) {
+            let score = 70;
+            const actions = [];
+
+            const hasFiber = foods.includes("Salad") || foods.includes("Buah & sayur") || foods.includes("Nasi merah");
+            const hasHeavyFat = foods.some(f => ["Ayam goreng", "Junk food", "Nasi padang", "Babi panggang karo", "Kidu-kidu", "Saksang", "Kwetiau goreng", "Nasi goreng"].includes(f));
+            const hasInstantOrSpicy = foods.includes("Indomie");
+
+            if (foods.includes("Salad") || foods.includes("Buah & sayur")) score += 8;
+            if (foods.includes("Nasi merah")) score += 6;
+            if (hasHeavyFat) score -= 5;
+            if (hasInstantOrSpicy) score -= 6;
+
+            if (waterLiters >= 2) score += 12;
+            else if (waterLiters >= 1.25) score += 4;
+            else score -= 12;
+
+            if (exercise === "Ya") score += 10;
+            else if (exercise === "Sedikit") score += 3;
+            else score -= 6;
+
+            if (discomfort === "Tidak ada") score += 5;
+            else score -= 12;
+
+            score = Math.max(15, Math.min(100, score));
+
+            // Gabungkan dengan riwayat BAB terakhir
+            let lastPoopContext = "Kamu belum memiliki catatan BAB sebelumnya.";
+            if (records.length > 0) {
+                const sorted = [...records].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+                const last = sorted[0];
+                const diffMs = Date.now() - new Date(last.dateTime).getTime();
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                const diffHours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+                const timeText = diffDays >= 1 ? `${diffDays} hari lalu` : (diffHours >= 1 ? `${diffHours} jam lalu` : "baru saja");
+                lastPoopContext = `Oh, kamu terakhir poop Tipe ${last.type} (${timeText}).`;
+            }
+
+            const foodText = foods.length > 0 ? foods.join(", ") : "makanan belum dipilih";
+            const waterLabel = formatLitersID(waterLiters);
+            const summary = `${lastPoopContext} Hari ini kamu minum ${waterLabel} air, makan: ${foodText}, aktivitas fisik: ${exercise}, keluhan perut: ${discomfort}.`;
+
+            if (waterLiters < 2) {
+                const kurangLiter = Math.max(0.25, Number((2 - waterLiters).toFixed(2)));
+                actions.push(`Tambah minum sekitar ${formatLitersID(kurangLiter)} air putih lagi agar mencapai target minimal 2 L hari ini.`);
+            } else {
+                actions.push(`Mantap! Asupan airmu (${waterLabel}) sudah mencukupi target harian.`);
+            }
+
+            if (!hasFiber) {
+                actions.push("Tambahkan salad, buah/sayur segar, atau nasi merah agar asupan serat pencernaanmu lebih seimbang.");
+            } else if (hasHeavyFat || hasInstantOrSpicy) {
+                actions.push("Karena ada menu kaya lemak/bumbu seperti gorengan, saksang/BPK/kidu-kidu/nasi padang/indomie, imbangi dengan sayur/buah dan air yang cukup.");
+            } else {
+                actions.push("Kombinasi makananmu hari ini sudah mendukung pencernaan yang lancar, pertahankan ya!");
+            }
+
+            if (exercise === "Belum") {
+                actions.push("Coba jalan santai atau peregangan ringan 10–15 menit untuk membantu pergerakan usus.");
+            } else if (discomfort !== "Tidak ada") {
+                actions.push(`Karena ada keluhan "${discomfort}", coba istirahat cukup dan minum air hangat. Jika berlanjut, ceritakan ke orang tua/wali atau dokter.`);
+            } else {
+                actions.push("Jadwalkan waktu ke toilet dengan santai saat tubuh memberi sinyal dan jangan ditahan.");
+            }
+
+            let label = "Perlu Perhatian";
+            if (score >= 85) label = "Sangat Baik!";
+            else if (score >= 65) label = "Cukup Baik";
+            else if (score >= 45) label = "Perlu Ditingkatkan";
+
+            return { score, label, summary, actions: actions.slice(0, 3) };
+        }
+
+        function renderAnalysisResultCard(data) {
+            analysisScoreValue.textContent = data.score;
+            analysisScoreLabel.textContent = data.label;
+            analysisSummaryText.textContent = data.summary;
+            analysisActionsList.innerHTML = data.actions.map((act, idx) => `
+                <li class="flex items-start gap-2.5 bg-white/80 rounded-2xl p-3 border border-cream-200">
+                    <span class="w-5 h-5 rounded-full bg-sage-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span>${escapeHTML(act)}</span>
+                </li>
+            `).join("");
+            analysisResultCard.classList.remove("hidden");
+        }
+
+        function renderCheckinsHistory() {
+            if (checkins.length === 0) {
+                checkinHistoryList.innerHTML = `<p class="text-xs text-cocoa-400 text-center py-4">Belum ada riwayat check-in gaya hidup.</p>`;
+                return;
+            }
+            const sorted = [...checkins].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            checkinHistoryList.innerHTML = sorted.slice(0, 5).map(item => `
+                <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-200/80 flex items-start justify-between gap-3">
+                    <div class="min-w-0 space-y-1">
+                        <p class="text-[11px] font-medium text-cocoa-400">${formatDateTimeID(item.createdAt)}</p>
+                        <p class="text-xs font-bold text-cocoa-800 truncate">${escapeHTML((item.foods || []).join(", ") || "Tidak ada data makanan")}</p>
+                        <p class="text-[11px] text-cocoa-500">Air: ${escapeHTML(item.waterDisplay || (item.waterLiters !== undefined ? formatLitersID(item.waterLiters) : `${item.waterGlasses || 0} gelas`))} • Gerak: ${escapeHTML(item.exercise)} • Keluhan: ${escapeHTML(item.discomfort)}</p>
+                    </div>
+                    <div class="px-2.5 py-1 rounded-xl bg-white border border-sage-200 text-center shrink-0">
+                        <p class="text-sm font-extrabold text-sage-600 leading-none">${item.score}</p>
+                        <p class="text-[9px] text-cocoa-400 font-semibold">skor</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Submit Form Cek Gaya Hidup / Analisis Pintar
+        checkinForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const checkedFoods = Array.from(checkinForm.querySelectorAll('input[name="checkinFoods"]:checked')).map(el => el.value);
+            const otherFood = checkinFoodOther.value.trim();
+            if (otherFood) checkedFoods.push(otherFood);
+
+            const waterLiters = Number(checkinWater.value);
+            const exercise = (checkinForm.querySelector('input[name="checkinExercise"]:checked') || {}).value || "Sedikit";
+            const discomfort = (checkinForm.querySelector('input[name="checkinDiscomfort"]:checked') || {}).value || "Tidak ada";
+
+            const result = generateSmartCheckinAnalysis(checkedFoods, waterLiters, exercise, discomfort);
+            renderAnalysisResultCard(result);
+
+            const analyzeBtn = document.getElementById("analyzeNowBtn");
+            analyzeBtn.disabled = true;
+
+            try {
+                if (currentUser && checkinsColRef) {
+                    await addDoc(checkinsColRef, {
+                        foods: checkedFoods,
+                        waterLiters,
+                        waterDisplay: formatLitersID(waterLiters),
+                        exercise,
+                        discomfort,
+                        score: result.score,
+                        label: result.label,
+                        summary: result.summary,
+                        actions: result.actions,
+                        createdAt: new Date().toISOString()
+                    });
+                    showToast("Analisis tersimpan ke cloud!");
+                } else {
+                    showToast("Analisis selesai (mode offline).");
+                }
+            } catch (err) {
+                console.error("Gagal menyimpan check-in:", err);
+                showToast("Analisis tampil, gagal menyimpan ke cloud.");
+            } finally {
+                analyzeBtn.disabled = false;
+                analysisResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        });
+
+        // Inisialisasi Firebase
+        async function initFirebase() {
+            renderBristolOptions();
+            renderFoodOptions();
+            renderProfileUI();
+            renderRecords();
+            renderCheckinsHistory();
+
+            try {
+                const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+                const firebaseConfig = JSON.parse(__firebase_config);
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) {
+                    setSyncIndicator("error", "Gagal autentikasi");
+                    return;
+                }
+
+                recordsColRef = collection(db, "artifacts", appId, "users", currentUser.uid, "bab_records");
+                checkinsColRef = collection(db, "artifacts", appId, "users", currentUser.uid, "check_ins");
+                profileDocRef = doc(db, "artifacts", appId, "users", currentUser.uid, "profile", "info");
+
+                // Listener Catatan BAB
+                onSnapshot(recordsColRef, (snapshot) => {
+                    records = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    setSyncIndicator("connected", "Tersimpan di cloud");
+                    renderRecords();
+                }, (error) => {
+                    console.error("Error snapshot records:", error);
+                    setSyncIndicator("error", "Gagal sinkronisasi");
+                });
+
+                // Listener Riwayat Check-in Gaya Hidup
+                onSnapshot(checkinsColRef, (snapshot) => {
+                    checkins = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderCheckinsHistory();
+                }, (error) => {
+                    console.error("Error snapshot check-ins:", error);
+                });
+
+                // Listener Profil Pengguna
+                onSnapshot(profileDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        userProfile = { ...userProfile, ...docSnap.data() };
+                    }
+                    renderProfileUI();
+                }, (error) => {
+                    console.error("Error snapshot profile:", error);
+                });
+
+            } catch (err) {
+                console.error("Inisialisasi Firebase gagal:", err);
+                setSyncIndicator("error", "Firebase belum siap");
+            }
+        }
+
+        initFirebase();
+    </script>
+</body>
+</html>

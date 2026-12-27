@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Three.js untuk Mini-Game Kartun Poop 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -159,14 +161,43 @@
                 0 4px 10px -4px rgba(90, 56, 32, 0.12),
                 inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
                 inset 0 -1px 0 rgba(226, 206, 175, 0.65);
+            position: relative;
+            touch-action: pan-y;
         }
-        .liquid-pill-active {
+        /* Sliding pill ala iPhone yang bergeser mulus di toolbar bawah */
+        #dockActiveIndicator {
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 0;
+            border-radius: 9999px;
             background: linear-gradient(180deg, #9A6B47 0%, #8B5E3C 100%);
-            color: #FFFFFF !important;
             box-shadow:
                 0 6px 14px -4px rgba(90, 56, 32, 0.45),
                 inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            transform: translateY(-2px);
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform, width;
+        }
+        .bottom-dock-btn {
+            position: relative;
+            z-index: 1;
+        }
+        .liquid-pill-active {
+            color: #FFFFFF !important;
+            transform: translateY(-1px);
+        }
+        /* Animasi smooth global untuk semua tombol */
+        button, .filter-btn, .nav-tab-jump {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.22s ease, color 0.22s ease, opacity 0.2s ease;
+        }
+        button:active, .filter-btn:active, .nav-tab-jump:active {
+            transform: scale(0.94);
+        }
+        button:focus-visible {
+            outline: 2px solid #A67B5B;
+            outline-offset: 2px;
         }
     </style>
 </head>
@@ -644,11 +675,63 @@
             </form>
         </section>
 
+        <!-- TAB 5: MINI-GAME POOP 3D INTERAKTIF -->
+        <section id="tab-poop3d" class="tab-panel hidden space-y-4 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-cocoa-800">Poop 3D Interaktif</h2>
+                    <p class="text-xs text-cocoa-400">Putar, klik, atau colek kartun poop 3D kalau lagi bosan!</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="poop3dMoodBadge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-sage-100 text-sage-600 border border-sage-200">
+                        😊 Senang
+                    </span>
+                    <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-cream-100 text-cocoa-700 border border-cream-200">
+                        Boop: <span id="poop3dBoopCount">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Canvas 3D Card -->
+            <div class="glass-card rounded-3xl p-3 sm:p-4 space-y-3">
+                <div id="poop3dContainer" class="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-cream-200 bg-gradient-to-b from-cream-50 via-cream-100/70 to-sage-50/70 cursor-pointer touch-none select-none">
+                    <canvas id="poop3dCanvas" class="w-full h-full block"></canvas>
+                    <div id="poop3dBubble" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-white/95 border border-cream-200 shadow-sm text-xs font-bold text-cocoa-700 whitespace-nowrap transition-all duration-200">
+                        Klik aku dong! 💩
+                    </div>
+                </div>
+
+                <!-- Tombol Ekspresi & Interaksi -->
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" data-poop-action="happy" class="poop3d-action-btn px-3.5 py-2 rounded-2xl bg-sage-100 hover:bg-sage-200 text-sage-700 text-xs font-bold border border-sage-200 cursor-pointer">
+                        😊 Senyum
+                    </button>
+                    <button type="button" data-poop-action="surprised" class="poop3d-action-btn px-3.5 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold border border-amber-200 cursor-pointer">
+                        😮 Kaget
+                    </button>
+                    <button type="button" data-poop-action="wink" class="poop3d-action-btn px-3.5 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-xs font-bold border border-sky-200 cursor-pointer">
+                        😉 Kedip
+                    </button>
+                    <button type="button" data-poop-action="dizzy" class="poop3d-action-btn px-3.5 py-2 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold border border-rose-200 cursor-pointer">
+                        😵 Pusing
+                    </button>
+                    <button type="button" data-poop-action="jump" class="poop3d-action-btn px-3.5 py-2 rounded-2xl bg-cocoa-500 hover:bg-cocoa-600 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        🦘 Lompat!
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-center text-cocoa-400">
+                    Tip: Seret layar untuk memutar karakter 3D, ketuk langsung karakternya untuk ekspresi acak & efek pantul.
+                </p>
+            </div>
+        </section>
+
     </main>
 
     <!-- Bottom Navigation Bar: Apple Liquid Glass Style (Solid / Tidak Transparan, Warna Tema Konsisten) -->
     <nav class="fixed bottom-3 inset-x-0 z-30 px-3 sm:px-6 flex justify-center pointer-events-none" aria-label="Navigasi utama bawah">
-        <div class="liquid-glass-dock pointer-events-auto w-full max-w-xl rounded-full px-2 py-1.5 flex items-center justify-between gap-1">
+        <div id="bottomDock" class="liquid-glass-dock pointer-events-auto w-full max-w-xl rounded-full px-2 py-1.5 flex items-center justify-between gap-1">
+            <span id="dockActiveIndicator" aria-hidden="true"></span>
             <button type="button" data-tab="beranda" class="bottom-dock-btn liquid-pill-active micro-press flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-2 py-2 rounded-full text-cocoa-700 font-bold cursor-pointer min-w-0 transition-all duration-200">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-[17px] sm:h-[17px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -678,6 +761,17 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
                 <span class="text-[10px] sm:text-xs truncate">Profil</span>
+            </button>
+            <!-- Tombol toolbar kecil Poop 3D Kartun Lucu -->
+            <button type="button" data-tab="poop3d" title="Main Poop 3D" aria-label="Main Poop 3D" class="bottom-dock-btn micro-press w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-full text-cocoa-600 hover:bg-cream-200/70 font-bold cursor-pointer transition-all duration-200">
+                <svg viewBox="0 0 64 64" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M32 10C30 16 22 18 22 25C22 26 22.5 27 23 27.5C16.5 28.5 13 33 13 38.5C13 40 13.5 41.2 14.2 42.3C10.5 44 8.5 47.2 8.5 50.8C8.5 56 14 59 32 59C50 59 55.5 56 55.5 50.8C55.5 47.2 53.5 44 49.8 42.3C50.5 41.2 51 40 51 38.5C51 33 47.5 28.5 41 27.5C41.5 27 42 26 42 25C42 19 36 16 32 10Z" fill="#8B5E3C"/>
+                    <circle cx="25" cy="43" r="3" fill="#2D1B0E"/>
+                    <circle cx="39" cy="43" r="3" fill="#2D1B0E"/>
+                    <circle cx="26" cy="42" r="1" fill="#FFFFFF"/>
+                    <circle cx="40" cy="42" r="1" fill="#FFFFFF"/>
+                    <path d="M27.5 48.5C29 51 35 51 36.5 48.5" stroke="#2D1B0E" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
             </button>
         </div>
     </nav>
@@ -976,9 +1070,43 @@
         </svg>`;
 
         // State Aplikasi
-        let records = [];
-        let checkins = [];
-        let userProfile = { name: "", age: "", gender: "" };
+        const STORAGE_KEYS = {
+            records: "catatan_bab_records_v1",
+            checkins: "catatan_bab_checkins_v1",
+            profile: "catatan_bab_profile_v1",
+        };
+        const memoryFallback = {};
+
+        function saveLocal(key, value) {
+            const serialized = JSON.stringify(value);
+            memoryFallback[key] = serialized;
+            try {
+                localStorage.setItem(key, serialized);
+            } catch (err) {
+                console.warn("localStorage tidak tersedia, memakai memori sementara:", err);
+            }
+        }
+
+        function loadLocal(key, fallback = null) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw !== null) return JSON.parse(raw);
+            } catch (err) {
+                console.warn("Gagal membaca localStorage:", err);
+            }
+            if (key in memoryFallback) {
+                return JSON.parse(memoryFallback[key]);
+            }
+            return fallback;
+        }
+
+        function generateLocalId(prefix = "local") {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        }
+
+        let records = loadLocal(STORAGE_KEYS.records, []);
+        let checkins = loadLocal(STORAGE_KEYS.checkins, []);
+        let userProfile = loadLocal(STORAGE_KEYS.profile, { name: "", age: "", gender: "" });
         let activeFilter = "all";
         let pendingDeleteAction = null;
         let monthlyChartInstance = null;
@@ -997,7 +1125,57 @@
         const headerGreeting = document.getElementById("headerGreeting");
         const headerAvatarInitial = document.getElementById("headerAvatarInitial");
         const mascotHeadline = document.getElementById("mascotHeadline");
+        const poopReminderCard = document.getElementById("poopReminderCard");
+        const poopReminderIcon = document.getElementById("poopReminderIcon");
+        const poopReminderBadge = document.getElementById("poopReminderBadge");
+        const poopReminderTitle = document.getElementById("poopReminderTitle");
+        const poopReminderDesc = document.getElementById("poopReminderDesc");
         const profilePromptCard = document.getElementById("profilePromptCard");
+
+        const statTodayEl = document.getElementById("statToday");
+        const statWeekEl = document.getElementById("statWeek");
+        const statMonthEl = document.getElementById("statMonth");
+        const statMonthAvgEl = document.getElementById("statMonthAvg");
+        const statYearEl = document.getElementById("statYear");
+        const statYearAvgEl = document.getElementById("statYearAvg");
+
+        const homeSmartFeedbackText = document.getElementById("homeSmartFeedbackText");
+        const homeSmartFeedbackNote = document.getElementById("homeSmartFeedbackNote");
+        const statsSmartFeedbackText = document.getElementById("statsSmartFeedbackText");
+        const statsSmartFeedbackNote = document.getElementById("statsSmartFeedbackNote");
+
+        const recentRecordsPreviewEl = document.getElementById("recentRecordsPreview");
+        const recordsListEl = document.getElementById("recordsList");
+        const emptyStateEl = document.getElementById("emptyState");
+        const emptyStateDesc = document.getElementById("emptyStateDesc");
+
+        const checkinForm = document.getElementById("checkinForm");
+        const foodOptionsGrid = document.getElementById("foodOptionsGrid");
+        const checkinFoodOther = document.getElementById("checkinFoodOther");
+        const checkinWater = document.getElementById("checkinWater");
+        const waterCountBadge = document.getElementById("waterCountBadge");
+        const analysisResultCard = document.getElementById("analysisResultCard");
+        const analysisScoreLabel = document.getElementById("analysisScoreLabel");
+        const analysisScoreValue = document.getElementById("analysisScoreValue");
+        const analysisSummaryText = document.getElementById("analysisSummaryText");
+        const analysisActionsList = document.getElementById("analysisActionsList");
+        const checkinHistoryList = document.getElementById("checkinHistoryList");
+
+        const labelCurrentMonth = document.getElementById("labelCurrentMonth");
+        const labelChartYear = document.getElementById("labelChartYear");
+        const labelCurrentYearBadge = document.getElementById("labelCurrentYearBadge");
+        const monthTotalDetail = document.getElementById("monthTotalDetail");
+        const monthAvgDetail = document.getElementById("monthAvgDetail");
+        const monthTopType = document.getElementById("monthTopType");
+
+        const profileAvatarInitial = document.getElementById("profileAvatarInitial");
+        const profileDisplayName = document.getElementById("profileDisplayName");
+        const profileDisplayAge = document.getElementById("profileDisplayAge");
+        const profileDisplayGender = document.getElementById("profileDisplayGender");
+        const profileForm = document.getElementById("profileForm");
+        const profileNameInput = document.getElementById("profileName");
+        const profileAgeInput = document.getElementById("profileAge");
+        const profileGenderInput = document.getElementById("profileGender");
 
         const formModal = document.getElementById("formModal");
         const formModalTitle = document.getElementById("formModalTitle");
@@ -1009,95 +1187,122 @@
         const liveDayText = document.getElementById("liveDayText");
         const liveDurationChip = document.getElementById("liveDurationChip");
         const formattedDateTimePreview = document.getElementById("formattedDateTimePreview");
+        const bristolOptionsEl = document.getElementById("bristolOptions");
         const inputColor = document.getElementById("inputColor");
         const inputNote = document.getElementById("inputNote");
+        const noteLiveInsightEl = document.getElementById("noteLiveInsight");
         const submitBtn = document.getElementById("submitBtn");
-        const bristolOptionsEl = document.getElementById("bristolOptions");
-
-        const recordsListEl = document.getElementById("recordsList");
-        const recentRecordsPreviewEl = document.getElementById("recentRecordsPreview");
-        const emptyStateEl = document.getElementById("emptyState");
-        const emptyStateDesc = document.getElementById("emptyStateDesc");
-
-        const statTodayEl = document.getElementById("statToday");
-        const statWeekEl = document.getElementById("statWeek");
-        const statMonthEl = document.getElementById("statMonth");
-        const statMonthAvgEl = document.getElementById("statMonthAvg");
-        const statYearEl = document.getElementById("statYear");
-        const statYearAvgEl = document.getElementById("statYearAvg");
-
-        const labelCurrentMonth = document.getElementById("labelCurrentMonth");
-        const labelCurrentYearBadge = document.getElementById("labelCurrentYearBadge");
-        const labelChartYear = document.getElementById("labelChartYear");
-        const monthTotalDetail = document.getElementById("monthTotalDetail");
-        const monthAvgDetail = document.getElementById("monthAvgDetail");
-        const monthTopType = document.getElementById("monthTopType");
-
-        const profileForm = document.getElementById("profileForm");
-        const profileNameInput = document.getElementById("profileName");
-        const profileAgeInput = document.getElementById("profileAge");
-        const profileGenderInput = document.getElementById("profileGender");
-        const profileAvatarInitial = document.getElementById("profileAvatarInitial");
-        const profileDisplayName = document.getElementById("profileDisplayName");
-        const profileDisplayAge = document.getElementById("profileDisplayAge");
-        const profileDisplayGender = document.getElementById("profileDisplayGender");
 
         const confirmModal = document.getElementById("confirmModal");
         const confirmTitle = document.getElementById("confirmTitle");
         const confirmMessage = document.getElementById("confirmMessage");
         const toastEl = document.getElementById("toast");
 
-        // Elemen DOM Fitur Pintar Baru
-        const poopReminderCard = document.getElementById("poopReminderCard");
-        const poopReminderIcon = document.getElementById("poopReminderIcon");
-        const poopReminderBadge = document.getElementById("poopReminderBadge");
-        const poopReminderTitle = document.getElementById("poopReminderTitle");
-        const poopReminderDesc = document.getElementById("poopReminderDesc");
+        function updateDockIndicator(activeBtn) {
+            const dock = document.getElementById("bottomDock");
+            const indicator = document.getElementById("dockActiveIndicator");
+            if (!dock || !indicator || !activeBtn) return;
 
-        const homeSmartFeedbackText = document.getElementById("homeSmartFeedbackText");
-        const homeSmartFeedbackNote = document.getElementById("homeSmartFeedbackNote");
-        const statsSmartFeedbackText = document.getElementById("statsSmartFeedbackText");
-        const statsSmartFeedbackNote = document.getElementById("statsSmartFeedbackNote");
-        const noteLiveInsightEl = document.getElementById("noteLiveInsight");
-        const checkinForm = document.getElementById("checkinForm");
-        const foodOptionsGrid = document.getElementById("foodOptionsGrid");
-        const checkinFoodOther = document.getElementById("checkinFoodOther");
-        const checkinWater = document.getElementById("checkinWater");
-        const waterCountBadge = document.getElementById("waterCountBadge");
-        const analysisResultCard = document.getElementById("analysisResultCard");
-        const analysisScoreValue = document.getElementById("analysisScoreValue");
-        const analysisScoreLabel = document.getElementById("analysisScoreLabel");
-        const analysisSummaryText = document.getElementById("analysisSummaryText");
-        const analysisActionsList = document.getElementById("analysisActionsList");
-        const checkinHistoryList = document.getElementById("checkinHistoryList");
-        function formatDateTimeID(isoString) {
-            const date = new Date(isoString);
-            if (isNaN(date.getTime())) return isoString;
-            return date.toLocaleString("id-ID", {
-                weekday: "long",
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            }).replace(/\./g, ":");
+            const dockRect = dock.getBoundingClientRect();
+            const btnRect = activeBtn.getBoundingClientRect();
+            const offsetX = btnRect.left - dockRect.left;
+
+            indicator.style.width = `${btnRect.width}px`;
+            indicator.style.transform = `translate3d(${offsetX}px, 0, 0)`;
         }
 
-        function getDayNameID(isoString) {
-            const date = new Date(isoString);
-            if (isNaN(date.getTime())) return "-";
-            return date.toLocaleDateString("id-ID", { weekday: "long" });
+        function switchTab(tabName) {
+            const targetId = `tab-${tabName}`;
+            const panels = document.querySelectorAll(".tab-panel");
+            let found = false;
+            panels.forEach(panel => {
+                if (panel.id === targetId) {
+                    panel.classList.remove("hidden");
+                    panel.classList.remove("animate-fade-in");
+                    void panel.offsetWidth;
+                    panel.classList.add("animate-fade-in");
+                    found = true;
+                } else {
+                    panel.classList.add("hidden");
+                }
+            });
+            if (!found && panels.length > 0) {
+                panels[0].classList.remove("hidden");
+                tabName = "beranda";
+            }
+
+            let activeBtn = null;
+            document.querySelectorAll(".bottom-dock-btn").forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.classList.toggle("liquid-pill-active", isActive);
+                btn.classList.toggle("text-cocoa-700", isActive);
+                btn.classList.toggle("font-bold", isActive);
+                btn.classList.toggle("text-cocoa-600", !isActive);
+                btn.classList.toggle("font-semibold", !isActive);
+                if (isActive) activeBtn = btn;
+            });
+
+            if (activeBtn) {
+                requestAnimationFrame(() => updateDockIndicator(activeBtn));
+            }
+
+            if (tabName === "statistik") {
+                updateCharts();
+            }
+            if (tabName === "poop3d") {
+                requestAnimationFrame(() => initPoop3DGame());
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        function getDateOnlyID(isoString) {
-            const date = new Date(isoString);
-            if (isNaN(date.getTime())) return "-";
-            return date.toLocaleDateString("id-ID", {
-                day: "numeric",
-                month: "long",
-                year: "numeric"
+        // Gestur geser (swipe) pada toolbar bawah ala iPhone
+        const bottomDockEl = document.getElementById("bottomDock");
+        if (bottomDockEl) {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            const tabOrder = ["beranda", "riwayat", "analisis", "statistik", "profil", "poop3d"];
+
+            bottomDockEl.addEventListener("touchstart", (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            bottomDockEl.addEventListener("touchend", (e) => {
+                if (!e.changedTouches || !e.changedTouches[0]) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)) return;
+
+                const currentBtn = document.querySelector(".bottom-dock-btn.liquid-pill-active");
+                const currentIdx = Math.max(0, tabOrder.indexOf(currentBtn?.dataset.tab || "beranda"));
+                const nextIdx = dx < 0
+                    ? Math.min(tabOrder.length - 1, currentIdx + 1)
+                    : Math.max(0, currentIdx - 1);
+
+                if (nextIdx !== currentIdx) {
+                    switchTab(tabOrder[nextIdx]);
+                }
+            }, { passive: true });
+
+            window.addEventListener("resize", () => {
+                const currentBtn = document.querySelector(".bottom-dock-btn.liquid-pill-active");
+                if (currentBtn) updateDockIndicator(currentBtn);
             });
         }
+
+        document.querySelectorAll(".bottom-dock-btn, .nav-tab-jump").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const targetTab = btn.dataset.tab;
+                if (targetTab) switchTab(targetTab);
+            });
+        });
+
+        // Posisikan indikator sliding pill saat pertama kali dimuat
+        requestAnimationFrame(() => {
+            const initialActiveBtn = document.querySelector(".bottom-dock-btn.liquid-pill-active");
+            if (initialActiveBtn) updateDockIndicator(initialActiveBtn);
+        });
 
         function formatClockWIB(timeStr) {
             if (!timeStr) return "-";
@@ -1306,45 +1511,6 @@
                 mascotHeadline.textContent = "Bagaimana pencernaanmu hari ini?";
             }
         }
-
-        function switchTab(tabName) {
-            const targetId = `tab-${tabName}`;
-            const panels = document.querySelectorAll(".tab-panel");
-            let found = false;
-            panels.forEach(panel => {
-                if (panel.id === targetId) {
-                    panel.classList.remove("hidden");
-                    found = true;
-                } else {
-                    panel.classList.add("hidden");
-                }
-            });
-            if (!found && panels.length > 0) {
-                panels[0].classList.remove("hidden");
-                tabName = "beranda";
-            }
-
-            document.querySelectorAll(".bottom-dock-btn").forEach(btn => {
-                const isActive = btn.dataset.tab === tabName;
-                btn.classList.toggle("liquid-pill-active", isActive);
-                btn.classList.toggle("text-cocoa-700", isActive);
-                btn.classList.toggle("font-bold", isActive);
-                btn.classList.toggle("text-cocoa-600", !isActive);
-                btn.classList.toggle("font-semibold", !isActive);
-            });
-
-            if (tabName === "statistik") {
-                updateCharts();
-            }
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-
-        document.querySelectorAll(".bottom-dock-btn, .nav-tab-jump").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const targetTab = btn.dataset.tab;
-                if (targetTab) switchTab(targetTab);
-            });
-        });
 
         document.getElementById("quickProfileBtn")?.addEventListener("click", () => switchTab("profil"));
         document.getElementById("openProfileFromPromptBtn")?.addEventListener("click", () => switchTab("profil"));
@@ -1796,16 +1962,19 @@
         window.requestDeleteRecord = function(id) {
             openConfirmModal(
                 "Hapus Catatan Ini?",
-                "Catatan yang dihapus dari Firebase tidak dapat dikembalikan.",
+                "Catatan yang dihapus tidak dapat dikembalikan.",
                 async () => {
-                    if (!currentUser || !recordsColRef) return;
-                    try {
-                        await deleteDoc(doc(recordsColRef, id));
-                        showToast("Catatan berhasil dihapus.");
-                    } catch (err) {
-                        console.error("Gagal menghapus:", err);
-                        showToast("Gagal menghapus catatan.");
+                    if (currentUser && recordsColRef && !String(id).startsWith("local_")) {
+                        try {
+                            await deleteDoc(doc(recordsColRef, id));
+                        } catch (err) {
+                            console.error("Gagal menghapus dari cloud:", err);
+                        }
                     }
+                    records = records.filter(r => r.id !== id);
+                    saveLocal(STORAGE_KEYS.records, records);
+                    renderRecords();
+                    showToast("Catatan berhasil dihapus.");
                 }
             );
         };
@@ -1814,34 +1983,9 @@
         document.getElementById("homeAddBtn")?.addEventListener("click", () => openFormModal(null));
         document.getElementById("closeModalBtn")?.addEventListener("click", closeFormModal);
         document.getElementById("cancelModalBtn")?.addEventListener("click", closeFormModal);
-        formModal.addEventListener("click", (e) => { if (e.target === formModal) closeFormModal(); });
-        confirmModal.addEventListener("click", (e) => { if (e.target === confirmModal) closeConfirmModal(); });
-        document.getElementById("confirmCancelBtn")?.addEventListener("click", closeConfirmModal);
-        document.getElementById("confirmYesBtn")?.addEventListener("click", () => {
-            if (typeof pendingDeleteAction === "function") pendingDeleteAction();
-            closeConfirmModal();
-        });
-
-        // Filter Buttons
-        document.querySelectorAll(".filter-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                activeFilter = btn.dataset.filter;
-                document.querySelectorAll(".filter-btn").forEach(b => {
-                    b.className = b === btn
-                        ? "filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer bg-cocoa-500 text-white"
-                        : "filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer text-cocoa-500 hover:bg-cream-100";
-                });
-                renderRecords();
-            });
-        });
-
-        // Submit Form Catatan BAB ke Firestore
+        // Submit Form Catatan BAB ke LocalStorage (+ Firestore jika terhubung)
         babForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            if (!currentUser || !recordsColRef) {
-                showToast("Belum terhubung ke database.");
-                return;
-            }
             const selected = babForm.querySelector('input[name="bristolType"]:checked');
             if (!selected) return;
 
@@ -1861,29 +2005,46 @@
             submitBtn.disabled = true;
             try {
                 if (editRecordId.value) {
-                    await updateDoc(doc(recordsColRef, editRecordId.value), payload);
+                    const targetId = editRecordId.value;
+                    if (currentUser && recordsColRef && !String(targetId).startsWith("local_")) {
+                        await updateDoc(doc(recordsColRef, targetId), payload);
+                    }
+                    records = records.map(r => r.id === targetId ? { ...r, ...payload } : r);
+                    saveLocal(STORAGE_KEYS.records, records);
+                    renderRecords();
                     showToast("Catatan berhasil diperbarui!");
                 } else {
                     payload.createdAt = new Date().toISOString();
-                    await addDoc(recordsColRef, payload);
-                    showToast("Catatan BAB berhasil ditambahkan!");
+                    if (currentUser && recordsColRef) {
+                        const docRef = await addDoc(recordsColRef, payload);
+                        records = [{ id: docRef.id, ...payload }, ...records.filter(r => r.id !== docRef.id)];
+                    } else {
+                        records = [{ id: generateLocalId("local_bab"), ...payload }, ...records];
+                    }
+                    saveLocal(STORAGE_KEYS.records, records);
+                    renderRecords();
+                    showToast("Catatan BAB berhasil disimpan!");
                 }
                 closeFormModal();
             } catch (err) {
-                console.error("Gagal menyimpan catatan:", err);
-                showToast("Gagal menyimpan catatan.");
+                console.error("Gagal menyimpan ke cloud, menyimpan ke localStorage:", err);
+                if (!editRecordId.value) {
+                    records = [{ id: generateLocalId("local_bab"), ...payload }, ...records];
+                    saveLocal(STORAGE_KEYS.records, records);
+                    renderRecords();
+                    closeFormModal();
+                    showToast("Tersimpan di perangkat (localStorage).");
+                } else {
+                    showToast("Gagal memperbarui catatan.");
+                }
             } finally {
                 submitBtn.disabled = false;
             }
         });
 
-        // Submit Form Profil Pengguna ke Firestore
+        // Submit Form Profil Pengguna ke LocalStorage (+ Firestore jika terhubung)
         profileForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            if (!currentUser || !profileDocRef) {
-                showToast("Belum terhubung ke database.");
-                return;
-            }
             const saveBtn = document.getElementById("saveProfileBtn");
             saveBtn.disabled = true;
 
@@ -1894,12 +2055,20 @@
                 updatedAt: new Date().toISOString()
             };
 
+            userProfile = { ...userProfile, ...payload };
+            saveLocal(STORAGE_KEYS.profile, userProfile);
+            renderProfileUI();
+
             try {
-                await setDoc(profileDocRef, payload, { merge: true });
-                showToast("Profil berhasil disimpan!");
+                if (currentUser && profileDocRef) {
+                    await setDoc(profileDocRef, payload, { merge: true });
+                    showToast("Profil berhasil disimpan!");
+                } else {
+                    showToast("Profil tersimpan di perangkat!");
+                }
             } catch (err) {
-                console.error("Gagal menyimpan profil:", err);
-                showToast("Gagal menyimpan profil.");
+                console.error("Gagal menyimpan profil ke cloud:", err);
+                showToast("Profil tersimpan di perangkat (localStorage).");
             } finally {
                 saveBtn.disabled = false;
             }
@@ -2049,34 +2218,45 @@
             const analyzeBtn = document.getElementById("analyzeNowBtn");
             analyzeBtn.disabled = true;
 
+            const checkinPayload = {
+                foods: checkedFoods,
+                waterLiters,
+                waterDisplay: formatLitersID(waterLiters),
+                exercise,
+                discomfort,
+                score: result.score,
+                label: result.label,
+                summary: result.summary,
+                actions: result.actions,
+                createdAt: new Date().toISOString()
+            };
+
             try {
                 if (currentUser && checkinsColRef) {
-                    await addDoc(checkinsColRef, {
-                        foods: checkedFoods,
-                        waterLiters,
-                        waterDisplay: formatLitersID(waterLiters),
-                        exercise,
-                        discomfort,
-                        score: result.score,
-                        label: result.label,
-                        summary: result.summary,
-                        actions: result.actions,
-                        createdAt: new Date().toISOString()
-                    });
-                    showToast("Analisis tersimpan ke cloud!");
+                    const docRef = await addDoc(checkinsColRef, checkinPayload);
+                    checkins = [{ id: docRef.id, ...checkinPayload }, ...checkins.filter(c => c.id !== docRef.id)];
+                    saveLocal(STORAGE_KEYS.checkins, checkins);
+                    renderCheckinsHistory();
+                    showToast("Analisis tersimpan ke cloud & perangkat!");
                 } else {
-                    showToast("Analisis selesai (mode offline).");
+                    checkins = [{ id: generateLocalId("local_chk"), ...checkinPayload }, ...checkins];
+                    saveLocal(STORAGE_KEYS.checkins, checkins);
+                    renderCheckinsHistory();
+                    showToast("Analisis tersimpan di perangkat!");
                 }
             } catch (err) {
-                console.error("Gagal menyimpan check-in:", err);
-                showToast("Analisis tampil, gagal menyimpan ke cloud.");
+                console.error("Gagal menyimpan check-in ke cloud:", err);
+                checkins = [{ id: generateLocalId("local_chk"), ...checkinPayload }, ...checkins];
+                saveLocal(STORAGE_KEYS.checkins, checkins);
+                renderCheckinsHistory();
+                showToast("Analisis tersimpan di perangkat (localStorage).");
             } finally {
                 analyzeBtn.disabled = false;
                 analysisResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
         });
 
-        // Inisialisasi Firebase
+        // Inisialisasi Firebase + Fallback LocalStorage untuk GitHub Pages
         async function initFirebase() {
             renderBristolOptions();
             renderFoodOptions();
@@ -2085,6 +2265,11 @@
             renderCheckinsHistory();
 
             try {
+                if (typeof __firebase_config === "undefined" || !__firebase_config) {
+                    setSyncIndicator("connected", "Tersimpan di perangkat (LocalStorage)");
+                    return;
+                }
+
                 const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
                 const firebaseConfig = JSON.parse(__firebase_config);
 
@@ -2101,7 +2286,7 @@
                 }
 
                 if (!currentUser) {
-                    setSyncIndicator("error", "Gagal autentikasi");
+                    setSyncIndicator("connected", "Mode perangkat (LocalStorage)");
                     return;
                 }
 
@@ -2112,16 +2297,18 @@
                 // Listener Catatan BAB
                 onSnapshot(recordsColRef, (snapshot) => {
                     records = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                    setSyncIndicator("connected", "Tersimpan di cloud");
+                    saveLocal(STORAGE_KEYS.records, records);
+                    setSyncIndicator("connected", "Tersimpan di cloud & perangkat");
                     renderRecords();
                 }, (error) => {
                     console.error("Error snapshot records:", error);
-                    setSyncIndicator("error", "Gagal sinkronisasi");
+                    setSyncIndicator("connected", "Mode perangkat (LocalStorage)");
                 });
 
                 // Listener Riwayat Check-in Gaya Hidup
                 onSnapshot(checkinsColRef, (snapshot) => {
                     checkins = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    saveLocal(STORAGE_KEYS.checkins, checkins);
                     renderCheckinsHistory();
                 }, (error) => {
                     console.error("Error snapshot check-ins:", error);
@@ -2131,6 +2318,7 @@
                 onSnapshot(profileDocRef, (docSnap) => {
                     if (docSnap.exists()) {
                         userProfile = { ...userProfile, ...docSnap.data() };
+                        saveLocal(STORAGE_KEYS.profile, userProfile);
                     }
                     renderProfileUI();
                 }, (error) => {
@@ -2138,12 +2326,258 @@
                 });
 
             } catch (err) {
-                console.error("Inisialisasi Firebase gagal:", err);
-                setSyncIndicator("error", "Firebase belum siap");
+                console.error("Inisialisasi Firebase gagal, memakai localStorage:", err);
+                setSyncIndicator("connected", "Tersimpan di perangkat (LocalStorage)");
             }
         }
 
         initFirebase();
+
+        // === MINI-GAME POOP 3D INTERAKTIF (Three.js) ===
+        let poop3dInitialized = false;
+        let poop3dScene = null;
+        let poop3dCamera = null;
+        let poop3dRenderer = null;
+        let poop3dGroup = null;
+        let poop3dLeftEye = null;
+        let poop3dRightEye = null;
+        let poop3dMouth = null;
+        let poop3dJumpVel = 0;
+        let poop3dBoops = 0;
+        let poop3dMood = "happy";
+        let poop3dSquish = 0;
+        let poop3dTargetRotY = 0;
+        let poop3dTargetRotX = 0;
+        let poop3dSpinBoost = 0;
+
+        const POOP_MOODS = {
+            happy: { badge: "😊 Senang", lines: ["Hehe geli tau!", "Yay, main bareng!", "Jangan lupa minum air ya!"] },
+            surprised: { badge: "😮 Kaget", lines: ["Waa! Kaget!", "Eh, dicolek!", "Hmpf, jangan tiba-tiba dong!"] },
+            wink: { badge: "😉 Kedip", lines: ["Mantap jiwa!", "Pencernaan sehat itu keren!", "Hai, sahabat!"] },
+            dizzy: { badge: "😵 Pusing", lines: ["Waduh muter-muter...", "Pusing dikit nih!", "Pelan-pelan yaa~"] }
+        };
+
+        function setPoop3DMood(moodKey, triggerJump = false) {
+            poop3dMood = moodKey;
+            const info = POOP_MOODS[moodKey] || POOP_MOODS.happy;
+            const badgeEl = document.getElementById("poop3dMoodBadge");
+            const bubbleEl = document.getElementById("poop3dBubble");
+            if (badgeEl) badgeEl.textContent = info.badge;
+            if (bubbleEl) {
+                bubbleEl.textContent = info.lines[Math.floor(Math.random() * info.lines.length)];
+                bubbleEl.style.transform = "translate(-50%, -4px) scale(1.06)";
+                setTimeout(() => { bubbleEl.style.transform = "translate(-50%, 0) scale(1)"; }, 180);
+            }
+            if (poop3dLeftEye && poop3dRightEye && poop3dMouth) {
+                poop3dLeftEye.scale.set(1, 1, 1);
+                poop3dRightEye.scale.set(1, 1, 1);
+                poop3dMouth.scale.set(1, 1, 1);
+                poop3dMouth.rotation.z = Math.PI;
+                if (moodKey === "surprised") {
+                    poop3dLeftEye.scale.set(1.25, 1.3, 1.2);
+                    poop3dRightEye.scale.set(1.25, 1.3, 1.2);
+                    poop3dMouth.scale.set(0.65, 1.35, 1);
+                } else if (moodKey === "wink") {
+                    poop3dRightEye.scale.set(1.15, 0.2, 1);
+                } else if (moodKey === "dizzy") {
+                    poop3dLeftEye.scale.set(1.2, 0.65, 1);
+                    poop3dRightEye.scale.set(0.85, 1.2, 1);
+                    poop3dMouth.rotation.z = 0;
+                    poop3dSpinBoost = 0.35;
+                }
+            }
+            poop3dSquish = 0.22;
+            if (triggerJump) poop3dJumpVel = 0.14;
+        }
+
+        function initPoop3DGame() {
+            const container = document.getElementById("poop3dContainer");
+            const canvas = document.getElementById("poop3dCanvas");
+            if (!container || !canvas || typeof THREE === "undefined") return;
+
+            const width = Math.max(container.clientWidth, 280);
+            const height = Math.max(container.clientHeight, 260);
+
+            if (poop3dInitialized && poop3dRenderer && poop3dCamera) {
+                poop3dCamera.aspect = width / height;
+                poop3dCamera.updateProjectionMatrix();
+                poop3dRenderer.setSize(width, height, false);
+                return;
+            }
+
+            poop3dInitialized = true;
+            poop3dScene = new THREE.Scene();
+            poop3dCamera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            poop3dCamera.position.set(0, 1.0, 5.2);
+
+            poop3dRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            poop3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            poop3dRenderer.setSize(width, height, false);
+
+            const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0x9c6f49, 1.0);
+            poop3dScene.add(hemiLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(4, 6, 5);
+            poop3dScene.add(dirLight);
+
+            poop3dGroup = new THREE.Group();
+            const brownMat = new THREE.MeshStandardMaterial({ color: 0x8B5E3C, roughness: 0.42, metalness: 0.05 });
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2D1B0E, roughness: 0.2 });
+            const blushMat = new THREE.MeshStandardMaterial({ color: 0xF4A7A7, roughness: 0.7 });
+            const shineMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+
+            // Susunan 3 lapis swirl poop kartun lucu
+            const tier1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.42, 18, 36), brownMat);
+            tier1.rotation.x = Math.PI / 2;
+            tier1.position.y = -0.65;
+            poop3dGroup.add(tier1);
+
+            const core = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 18), brownMat);
+            core.scale.set(1.05, 0.55, 1.05);
+            core.position.y = -0.58;
+            poop3dGroup.add(core);
+
+            const tier2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.34, 18, 32), brownMat);
+            tier2.rotation.x = Math.PI / 2;
+            tier2.position.y = -0.05;
+            poop3dGroup.add(tier2);
+
+            const tier3 = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 24), brownMat);
+            tier3.position.set(0.06, 0.62, 0);
+            tier3.rotation.z = -0.18;
+            poop3dGroup.add(tier3);
+
+            // Mata
+            const eyeGeo = new THREE.SphereGeometry(0.14, 16, 16);
+            poop3dLeftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            poop3dLeftEye.position.set(-0.32, -0.05, 0.92);
+            const lShine = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), shineMat);
+            lShine.position.set(0.04, 0.05, 0.11);
+            poop3dLeftEye.add(lShine);
+            poop3dGroup.add(poop3dLeftEye);
+
+            poop3dRightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            poop3dRightEye.position.set(0.32, -0.05, 0.92);
+            const rShine = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), shineMat);
+            rShine.position.set(0.04, 0.05, 0.11);
+            poop3dRightEye.add(rShine);
+            poop3dGroup.add(poop3dRightEye);
+
+            // Pipi merona
+            const blushGeo = new THREE.SphereGeometry(0.12, 12, 12);
+            const lBlush = new THREE.Mesh(blushGeo, blushMat);
+            lBlush.scale.set(1.3, 0.65, 0.5);
+            lBlush.position.set(-0.56, -0.22, 0.86);
+            poop3dGroup.add(lBlush);
+            const rBlush = new THREE.Mesh(blushGeo, blushMat);
+            rBlush.scale.set(1.3, 0.65, 0.5);
+            rBlush.position.set(0.56, -0.22, 0.86);
+            poop3dGroup.add(rBlush);
+
+            // Mulut senyum
+            poop3dMouth = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 12, 24, Math.PI), eyeMat);
+            poop3dMouth.rotation.z = Math.PI;
+            poop3dMouth.position.set(0, -0.28, 0.98);
+            poop3dGroup.add(poop3dMouth);
+
+            poop3dScene.add(poop3dGroup);
+
+            // Interaksi drag putar & klik/boop
+            let isDragging = false;
+            let moved = false;
+            let lastX = 0;
+            let lastY = 0;
+
+            const onDown = (clientX, clientY) => {
+                isDragging = true;
+                moved = false;
+                lastX = clientX;
+                lastY = clientY;
+            };
+            const onMove = (clientX, clientY) => {
+                if (!isDragging) return;
+                const dx = clientX - lastX;
+                const dy = clientY - lastY;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+                poop3dTargetRotY += dx * 0.012;
+                poop3dTargetRotX = Math.max(-0.5, Math.min(0.5, poop3dTargetRotX + dy * 0.008));
+                lastX = clientX;
+                lastY = clientY;
+            };
+            const onUp = () => {
+                if (isDragging && !moved) {
+                    poop3dBoops += 1;
+                    const countEl = document.getElementById("poop3dBoopCount");
+                    if (countEl) countEl.textContent = String(poop3dBoops);
+                    const keys = Object.keys(POOP_MOODS);
+                    setPoop3DMood(keys[Math.floor(Math.random() * keys.length)], true);
+                }
+                isDragging = false;
+            };
+
+            container.addEventListener("mousedown", e => onDown(e.clientX, e.clientY));
+            window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+            window.addEventListener("mouseup", onUp);
+
+            container.addEventListener("touchstart", e => {
+                if (e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            container.addEventListener("touchmove", e => {
+                if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            container.addEventListener("touchend", onUp);
+
+            document.querySelectorAll(".poop3d-action-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const act = btn.dataset.poopAction;
+                    if (act === "jump") {
+                        poop3dJumpVel = 0.16;
+                        poop3dSquish = 0.24;
+                    } else if (act) {
+                        setPoop3DMood(act, false);
+                    }
+                });
+            });
+
+            window.addEventListener("resize", () => {
+                if (!poop3dRenderer || !poop3dCamera || !container.clientWidth) return;
+                const w = container.clientWidth;
+                const h = container.clientHeight;
+                poop3dCamera.aspect = w / h;
+                poop3dCamera.updateProjectionMatrix();
+                poop3dRenderer.setSize(w, h, false);
+            });
+
+            const animate3D = () => {
+                requestAnimationFrame(animate3D);
+                if (!poop3dGroup || !poop3dRenderer || !poop3dScene || !poop3dCamera) return;
+                const t = Date.now() * 0.002;
+                poop3dTargetRotY += poop3dSpinBoost;
+                poop3dSpinBoost *= 0.92;
+                poop3dGroup.rotation.y += (poop3dTargetRotY + Math.sin(t) * 0.08 - poop3dGroup.rotation.y) * 0.1;
+                poop3dGroup.rotation.x += (poop3dTargetRotX - poop3dGroup.rotation.x) * 0.1;
+
+                if (poop3dGroup.position.y > 0 || poop3dJumpVel > 0) {
+                    poop3dGroup.position.y += poop3dJumpVel;
+                    poop3dJumpVel -= 0.012;
+                    if (poop3dGroup.position.y <= 0) {
+                        poop3dGroup.position.y = 0;
+                        poop3dJumpVel = 0;
+                        poop3dSquish = 0.18;
+                    }
+                } else {
+                    poop3dGroup.position.y = Math.sin(t * 1.4) * 0.05;
+                }
+
+                poop3dSquish *= 0.85;
+                const sY = 1 - poop3dSquish;
+                const sXZ = 1 + poop3dSquish * 0.6;
+                poop3dGroup.scale.set(sXZ, sY, sXZ);
+
+                poop3dRenderer.render(poop3dScene, poop3dCamera);
+            };
+            animate3D();
+        }
     </script>
 </body>
 </html>
